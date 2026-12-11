@@ -1,0 +1,11 @@
+services:
+  php:
+    image: verify-muhmeal-dev
+    environment:
+      ACCOUNTS_URL: http://localhost:${OIDC_PORT}/accounts
+      DEFAULT_URI: http://localhost:${HTTP_PORT}
+      LOGIN_RATE_LIMIT: 100000
+  php-e2e:
+    image: verify-muhmeal-dev
+  node:
+    command: sh -c "[ -d node_modules/vite ] || npm ci --no-audit --no-fund; npm run dev -- --host 0.0.0.0 --port 5176 --strictPort"
