@@ -44,7 +44,7 @@ const quantity = computed(() => describeQuantity(props.item.stock, props.item.un
 </template>
 
 <style scoped>
-.row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 0.125rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); transition: opacity var(--transition); }
+.row { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 0.125rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); transition: opacity var(--transition); }
 .row--out { opacity: 0.6; }
 
 .row__icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); color: var(--color-ink); }
@@ -55,6 +55,8 @@ const quantity = computed(() => describeQuantity(props.item.stock, props.item.un
 
 .row__text { display: flex; flex: 1; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); min-width: 0; }
 .row__name { max-width: 100%; min-width: var(--target); min-height: var(--target); padding: 0; border: none; background: none; color: var(--color-ink); font-size: var(--font-size); font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.row__name::after { content: ''; position: absolute; inset: 0; }
+.row > :last-child { position: relative; z-index: 1; }
 .row__name:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
 
 .row__badge { padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--font-size-xs); font-weight: 800; letter-spacing: var(--tracking-caps); text-transform: uppercase; }

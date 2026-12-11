@@ -49,7 +49,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -103,6 +103,9 @@ test-js: ## Vitest (pure JS modules)
 
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
+
+rules: ## House rules (rules.json holds the exceptions)
+	python3 bin/rules.py
 
 cs: ## Coding standard check
 	$(EXEC) -e PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix --dry-run --diff
@@ -159,7 +162,7 @@ ci-warmup: ci-up ## Start the dev stack and warm its cache (PHPStan reads the de
 ci-e2e: ## Playwright on the production build (PLAYWRIGHT_ARGS to pick projects or a shard)
 	$(MAKE) e2e-run E2E_ASSETS_DIR=build
 
-ci-checks: $(CHECKS)
+ci-checks: rules $(CHECKS)
 	$(if $(CHECKS_AFTER),$(MAKE) $(CHECKS_AFTER))
 
 image: ## Build the production image locally (IMAGE, TAG, PLATFORM)
@@ -168,7 +171,7 @@ image: ## Build the production image locally (IMAGE, TAG, PLATFORM)
 push: qa ## Run the full suite, then build and push the production image by hand (CI does it for every v* tag; run docker login first)
 	$(BUILD) --push .
 
-release: ## Tag origin/main as RELEASE_TAG (vYYYY.MM.DD.HHMM) and push it: CI tests it and publishes IMAGE:<tag>, then make deploy
+release: ## Tag origin/main as RELEASE_TAG (vYYYY.MM.DD.HHMM) and push it: CI builds and publishes IMAGE:<tag> (the suite ran on the PR), then make deploy
 	git fetch origin main
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" || { echo "Check out an up-to-date main first"; exit 1; }
 	git tag $(RELEASE_TAG)
@@ -181,7 +184,7 @@ deploy-files: ## Copy DEPLOY_FILES (compose, env template, README) to DEPLOY_HOS
 
 deploy: ## Run IMAGE:TAG (published by CI for a v* tag; TAG defaults to the one on HEAD) on DEPLOY_HOST: set TAG in its .env, pull, restart
 	$(NEEDS_DEPLOY_TARGET)
-	@curl -sf -o /dev/null https://hub.docker.com/v2/repositories/$(patsubst docker.io/%,%,$(IMAGE))/tags/$(TAG) || { echo "$(IMAGE):$(TAG) is not published: CI only publishes it once the full test suite passes (still running, or failed?)"; exit 1; }
+	@curl -sf -o /dev/null https://hub.docker.com/v2/repositories/$(patsubst docker.io/%,%,$(IMAGE))/tags/$(TAG) || { echo "$(IMAGE):$(TAG) is not published: the tag CI run builds and publishes it (still running, or failed?)"; exit 1; }
 	scp deploy/compose.yaml $(DEPLOY_HOST):$(DEPLOY_DIR)/
 	ssh $(DEPLOY_HOST) 'set -e; cd $(DEPLOY_DIR); \
 		sed -i "s|^IMAGE=.*|IMAGE=$(IMAGE)|; s|^TAG=.*|TAG=$(TAG)|" .env; \

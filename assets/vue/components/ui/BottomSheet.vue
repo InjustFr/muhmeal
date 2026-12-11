@@ -30,14 +30,14 @@ const emit = defineEmits(['openAutoFocus', 'closeAutoFocus']);
 </template>
 
 <style scoped>
-.sheet { position: fixed; inset: 0; z-index: 50; background: var(--color-backdrop); animation: fade-in var(--transition); }
+.sheet { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--color-backdrop); animation: fade-in var(--transition); }
 
 .sheet__panel {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 51;
+    z-index: var(--z-sheet-panel);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
