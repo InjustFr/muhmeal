@@ -68,4 +68,14 @@
     --shadow: 0 0.0625rem 0.125rem rgb(92 60 20 / 8%), 0 0.5rem 1.5rem rgb(92 60 20 / 12%);
     --transition: 180ms ease;
     --focus-ring: 0 0 0 0.1875rem var(--color-accent-soft);
+
+    --z-header: 30;
+    --z-nav: 40;
+    --z-sheet: 50;
+    --z-sheet-panel: 51;
+    --z-modal: 52;
+    --z-menu: 60;
+    --z-tooltip: 70;
+    --z-skip: 100;
+    --z-toast: 100;
 }
