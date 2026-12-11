@@ -7,6 +7,13 @@ UI languages: **English and French**. URLs, code, commits: **English**.
 
 Architecture and conventions were taken from MossyDew (`~/Sites/mossyleaf-studio/mossydew`, its `CLAUDE.md` helps when in doubt); muhmeal is no longer part of mossyleaf, and the deliberate differences are listed at the end of this file.
 
+## App map
+
+[APP-MAP.md](APP-MAP.md) maps every page, button, menu and dialog to the file it lives in.
+
+- **Find**: when a request names a part of the UI, look it up there first (grep the word on screen, or read the section), then open the file it points to. Do not explore the codebase to find the spot.
+- **Update**: a change that adds, removes, renames or moves anything the user sees or clicks (a page, route, button, menu entry, dialog, form field, shortcut, on-screen label, translation key, or the file it lives in) updates `APP-MAP.md` in the same commit. If the map turned out wrong or was missing what you looked for, fix that too.
+
 ## Code style
 
 - **Never write comments** — no docblocks, no inline `//`/`#`, no `<!-- -->`, no `{# #}`. Only type-only PHPDoc the type system needs (`@return list<Item>`) is allowed.
