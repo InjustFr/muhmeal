@@ -51,3 +51,5 @@ phpstan.neon
 /android/keystore.jks
 /android/keystore.properties
 ###< android ###
+
+/.verify/
