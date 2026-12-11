@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+checks=.claude/skills/verify-muhmeal-invariants/checks
+name=formal-muhmeal
+wanted=${1:-all}
+case $wanted in all|planner|sheet|ledger|ticks) ;; *) echo "Usage: $0 [planner|sheet|ledger|ticks]" >&2; exit 2 ;; esac
+wants() { [ "$wanted" = all ] || [ "$wanted" = "$1" ]; }
+failed=0
+
+down() {
+    docker rm -f "$name-db" "$name-php" >/dev/null 2>&1 || true
+    docker network rm "$name" >/dev/null 2>&1 || true
+}
+trap down EXIT
+
+php() { docker exec "$name-php" php "$@"; }
+
+down
+docker image inspect muhmeal-dev >/dev/null 2>&1 || docker build -q --target dev -t muhmeal-dev "$root" >/dev/null
+docker network create "$name" >/dev/null
+docker run -d --name "$name-php" --network "$name" -v "$root:/app" -w /app -e APP_ENV=test -e APP_DEBUG=0 -e APP_CACHE_DIR=/tmp/cache -e APP_BUILD_DIR=/tmp/cache -e APP_LOG_DIR=/tmp/log \
+    -e "DATABASE_URL=postgresql://app:app@$name-db:5432/app?serverVersion=18&charset=utf8" ${SEED:+-e "SEED=$SEED"} --entrypoint sleep muhmeal-dev infinity >/dev/null
+[ -d "$root/vendor" ] || docker exec "$name-php" composer install --no-interaction --prefer-dist --no-progress --quiet
+
+if wants ledger || wants ticks; then
+    docker run -d --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test postgres:18-alpine -c fsync=off >/dev/null
+    until docker exec "$name-db" pg_isready -q -h 127.0.0.1 -U app -d app_test; do sleep 0.3; done
+    php bin/console cache:warmup -q
+    php bin/console doctrine:migrations:migrate -q --no-interaction
+fi
+
+if wants planner || wants sheet; then
+    printf '\n== What a recipe needs (planner)\n'
+    docker exec -e SHEETS=/tmp/sheets.json "$name-php" php -d memory_limit=-1 "$checks/planner.php" || failed=1
+fi
+if wants sheet; then
+    printf '\n== Cooking what is shown as makeable (sheet)\n'
+    docker exec "$name-php" cat /tmp/sheets.json \
+        | docker run --rm -i -v "$root:/app:ro" -w /app node:22-alpine node "$checks/sheet.mjs" \
+        | docker exec -i "$name-php" php "$checks/sheet.php" || failed=1
+fi
+if wants ledger; then
+    printf '\n== The stock, the recipes and the list (ledger)\n'
+    php "$checks/ledger.php" || failed=1
+fi
+if wants ticks; then
+    printf '\n== Ticking the grocery list (ticks)\n'
+    php "$checks/ticks.php" || failed=1
+fi
+printf '\n%s\n' "$([ "$failed" = 0 ] && echo 'As expected: KNOWN lines are the bugs listed in SKILL.md.' || echo 'Something changed: read the FAIL lines.')"
+exit "$failed"
