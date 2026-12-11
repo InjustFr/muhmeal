@@ -18,7 +18,7 @@ use App\Domain\Stock\Unit;
 const TAKES = 'the sheet of a makeable recipe takes what the app counted on';
 const SHORT = 'no line of it starts short';
 const ACCEPTED = 'the app accepts it as it was filled in';
-const KNOWN = [ACCEPTED => 'M3'];
+const KNOWN = [];
 
 $now = new DateTimeImmutable('2026-12-11');
 $user = User::join('formal', 'formal@muhmeal.test', 'Louis', $now);
