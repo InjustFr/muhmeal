@@ -28,7 +28,7 @@ const OPTIONAL = 'an optional ingredient never keeps any recipe from being makea
 const QUICK = 'a plan is found in under a second';
 const PROMISES = [COOKABLE, FULL, PLAIN, PREPS, OPTIONAL_PLAIN, OPTIONAL, QUICK];
 
-const KNOWN = [OPTIONAL => 'M1', PREPS => 'M2'];
+const KNOWN = [PREPS => 'M2'];
 
 $seed = (int) (getenv('SEED') ?: 20261211);
 $kitchens = (int) (getenv('KITCHENS') ?: 60000);

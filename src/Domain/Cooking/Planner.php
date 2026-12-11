@@ -29,7 +29,7 @@ final readonly class Planner
         $missing = [];
         $visiting = [(string) $recipe->id() => true];
 
-        foreach ($recipe->lines() as $line) {
+        foreach (self::requiredFirst($recipe->lines()) as $line) {
             $id = (string) $line->ingredient()->id();
             $made = \count($preps);
             $used = $this->take($line, $stock, $preps, $visiting);
@@ -121,7 +121,7 @@ final readonly class Planner
     private function make(Recipe $prep, array &$stock, array &$preps, array $visiting): bool
     {
         $visiting[(string) $prep->id()] = true;
-        foreach ($prep->lines() as $line) {
+        foreach (self::requiredFirst($prep->lines()) as $line) {
             if (null === $this->take($line, $stock, $preps, $visiting) && !$line->isOptional()) {
                 return false;
             }
@@ -164,6 +164,18 @@ final readonly class Planner
     private function stockOf(Item $ingredient, array $stock): int
     {
         return $stock[(string) $ingredient->id()] ?? $ingredient->stock()->twelfths();
+    }
+
+    /**
+     * @param list<RecipeLine> $lines
+     *
+     * @return list<RecipeLine>
+     */
+    private static function requiredFirst(array $lines): array
+    {
+        usort($lines, static fn (RecipeLine $a, RecipeLine $b): int => $a->isOptional() <=> $b->isOptional());
+
+        return $lines;
     }
 
     private static function deducts(Item $wanted, Item $candidate): bool
