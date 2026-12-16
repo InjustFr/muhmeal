@@ -12,18 +12,20 @@ export function useGroceryTicks() {
     async function tick(item, ticked) {
         if (pending[item.id]) {
             pending[item.id].ticked = ticked;
-            pending[item.id].sending += 1;
-        } else {
-            pending[item.id] = { ticked, sending: 1 };
+            return;
         }
+        pending[item.id] = { ticked };
+        let sent;
         try {
-            await api.put(`/api/grocery-list/items/${item.id}/ticked`, { ticked });
+            while (pending[item.id].ticked !== sent) {
+                sent = pending[item.id].ticked;
+                await api.put(`/api/grocery-list/items/${item.id}/ticked`, { ticked: sent });
+            }
         } catch (error) {
             toast.error(error.message);
             api.refreshAll();
         } finally {
-            pending[item.id].sending -= 1;
-            if (pending[item.id].sending === 0) delete pending[item.id];
+            delete pending[item.id];
         }
     }
 

@@ -14,14 +14,19 @@ export function lineFromIngredient(ingredient, amount = TWELFTHS_PER_UNIT) {
 }
 
 export function linesFromRecipe(recipe) {
-    return recipe.lines.map((line) => {
+    const merged = new Map();
+    for (const line of recipe.lines) {
         const source = line.variant ?? line;
-
-        return lineFromIngredient(
+        const next = lineFromIngredient(
             { id: source.ingredientId, name: source.name, unit: source.unit, manual: source.manual, stock: source.stock },
             source.manual || line.amount === null || source.unit !== line.unit || (line.optional && !line.covered) ? 0 : line.amount,
         );
-    });
+        const seen = merged.get(next.ingredientId);
+        if (seen) seen.amount += next.amount;
+        else merged.set(next.ingredientId, next);
+    }
+
+    return [...merged.values()];
 }
 
 export function withIngredient(lines, ingredient) {
