@@ -52,4 +52,4 @@ phpstan.neon
 /android/keystore.properties
 ###< android ###
 
-/.verify/
+/.claude/verify-evidence/

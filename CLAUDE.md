@@ -11,7 +11,7 @@ Architecture and conventions were taken from MossyDew (`~/Sites/mossyleaf-studio
 
 The `verify-muhmeal` skill ([SKILL.md](.claude/skills/verify-muhmeal/SKILL.md)) drives the app the way a user does and captures proof.
 
-- **Use**: before saying a change works, drive the feature it touches with the matching file in `.claude/skills/verify-muhmeal/features/`.
+- **Use**: before saying a change works, drive the feature it touches with the matching file in `.claude/skills/verify-muhmeal/features/` (journeys in `steps/`).
 - **Update**: `features/` lists every feature and every way to reach it. A change that adds, removes, renames or moves anything the user sees or clicks updates it in the same commit.
 
 ## Code style

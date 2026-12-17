@@ -32,4 +32,18 @@ export default async ({ page, expect, shot, sql }) => {
     console.log(`stored meal (type|yesterday|lines): ${stored}; eggs twelfths ${before} -> ${stock()}`);
     expect(stored).toBe('breakfast|t|1');
     expect(stock()).toBeLessThan(before);
+
+    const seitan = () => Number(sql(`select stock_twelfths from item where name = 'Seitan'`));
+    const seitanBefore = seitan();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cook' }).click();
+    await page.getByRole('button', { name: /^Make it: Seitan$/ }).click();
+    const prep = page.getByRole('dialog', { name: 'Make Seitan' });
+    await expect(prep.getByTestId('prep-preview')).toBeVisible();
+    await shot('prep-1-sheet');
+    await prep.getByTestId('submit-prep').click();
+    await expect(prep.getByText('All done!')).toBeVisible();
+    await shot('prep-2-all-done');
+    await prep.getByRole('button', { name: 'Done' }).click();
+    console.log(`seitan twelfths ${seitanBefore} -> ${seitan()}`);
+    expect(seitan()).toBeGreaterThan(seitanBefore);
 };

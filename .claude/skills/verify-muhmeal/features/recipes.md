@@ -27,14 +27,17 @@ Recipes are lists of ingredients from the pantry. A recipe makes a meal or a pre
 
 ## Driving it with verify
 
-Preconditions: `verify reset`.
+Preconditions: `verify reset`, signed in as `demo`.
 
-- **Recipe `recipes.mjs`.** Writes a recipe with Eggs, Leeks and Milk, saves it, sees `You have:` and `Can cook`, reads `Eggs,Leeks,Milk`.
-- **Handles.** `recipe-card`, `recipe-line`, `save-recipe`, `prep-output`, `line-optional`, `cook-it`, `make-it`, `make-first`, `prep-first-note`, `short-note`, `have`, `need`, `optional`, `variant`; the picker `picker-open`, `picker-option`.
-- **Tour.** Reads the list, a meal page, a prep page, a dish waiting for its prep (and opens its sheet), the new editor (kind switch, line editor, prep fields), the edit editor with the delete dialog cancelled, then writes a prep and deletes it.
+- **Open the editor.** Recipes tab, `getByRole('link', { name: 'New recipe' }).click()`. Title `New recipe`.
+- **Fill it.** `getByLabel('Name', { exact: true }).fill(<dish>)`, then for Eggs, Leeks and Milk: `picker-open`, `getByRole('searchbox', { name: 'Search ingredients' }).fill(<name>)`, click the matching `picker-option`. Three `recipe-line` rows appear.
+- **Save.** `getByTestId('save-recipe').click()`. The recipe page opens with the dish as title and the Eggs line shows `You have:`.
+- **Back to the list.** Recipes tab. The dish's `recipe-card` carries `Can cook`.
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/recipes.mjs` saves `recipes-1-editor` and `recipes-2-saved`. Then `verify sql "select string_agg(i.name, ',' order by rl.position) from recipe r join recipe_line rl on rl.recipe_id = r.id join item i on i.id = rl.ingredient_id where r.name like 'Leek omelette %' group by r.id order by max(r.created_at) desc limit 1"` returns `Eggs,Leeks,Milk`.
 
 ## Gotchas
 
 - Picking Butter makes a card say `Missing 1`: the demo has half a pack and a line defaults to one.
+- The journey names its dish `Leek omelette <suffix>`; the Proof query takes the newest.
 - Every recipe run adds one until `verify reset`.
 - `This recipe is gone` and the name-taken error are listed but not driven.
