@@ -26,6 +26,7 @@ export default async ({ page, expect, shot, sql }) => {
     await row.getByRole('button', { name: `One more ${name}` }).click();
     await expect(row.getByRole('button', { name: /^Set the stock of/ })).toContainText('2 cartons');
     await shot('pantry-2-added-and-stepped');
+    await expect.poll(stored).toBe('fridge|carton|24');
     const after = stored();
     console.log(`stored after two steps up: ${after}`);
     expect(after).toBe('fridge|carton|24');
