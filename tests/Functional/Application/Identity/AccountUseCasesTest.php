@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Identity;
 
-use App\Application\Identity\SignIn\SignIn;
 use App\Application\Identity\SignIn\SignInHandler;
 use App\Domain\Identity\Exception\EmailAlreadyTaken;
 use App\Domain\Identity\Exception\InvalidEmail;
@@ -12,6 +11,7 @@ use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Tests\Support\FreezesClock;
 use Doctrine\ORM\EntityManagerInterface;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase
