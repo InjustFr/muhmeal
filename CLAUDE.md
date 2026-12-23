@@ -43,14 +43,14 @@ make e2e             # Playwright (desktop + Pixel 7) against php-e2e (APP_ENV=t
 make qa              # everything above, the gate before a commit
 ```
 
-Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit configs are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
+Shared make targets (`common.mk`, `android.mk`), CI, the deptrac/PHPUnit configs and the sign-in classes (`sign-in/`) are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
 
 ## Backend architecture (Onion) — `src/`
 
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services, repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views, read ports (`KitchenMembers`), ports (`CurrentUser`, `Transaction`, `SingleSignOn`) | Domain |
+| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views, read ports (`KitchenMembers`), ports (`CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (duprat.cloud accounts OIDC client) | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells, auth pages and security listeners | Application, Domain |
 
@@ -64,8 +64,9 @@ Contexts: `Identity`, `Stock` (the `Item`s the kitchen keeps, each of a `Kind`: 
 
 ## Accounts & security
 
-- **Sign-in = duprat.cloud accounts** (the `personal` brand of the shared Authentik, at `accounts.duprat.cloud`, project `~/Sites/mossyleaf-studio/accounts`): no password, sign-up or invitation here. Accounts are invited in Authentik and need its `muhmeal` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else a new user is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = duprat.cloud accounts** (the `personal` brand of the shared Authentik, at `accounts.duprat.cloud`, project `~/Sites/mossyleaf-studio/accounts`): no password, sign-up or invitation here. Accounts are invited in Authentik and need its `muhmeal` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` in `sign-in/`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else a new user is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8096): type `demo` or `sam` (fixture accounts) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
+- `sign-in/` (namespace `Mossyleaf\SignIn`) holds the sign-in classes shared with the other mossyleaf apps: never use `App` there, change them in the toolchain. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the accounts session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - **Security headers** (`Presentation\Web\SecurityHeaders`, main requests only): a strict CSP (`default-src 'self'`, no inline script or style, no external host, `form-action` allows the accounts origin), HSTS over HTTPS, `nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`, COOP/CORP `same-origin`, `X-Frame-Options: DENY`, `X-Robots-Tag: noindex, nofollow, noarchive`. The CSP is not sent in `dev` (Vite injects inline code). So the front end has **no inline `<script>` other than `type="application/json"` data blocks, no `style="…"` in markup or Twig, no `eval`/`new Function`, no external host**: Vue `:style` bindings (CSSOM) are fine, and Vite must not inline assets as `data:` fonts.
 - **Not discoverable**: `public/robots.txt` disallows everything, `<meta name="robots" content="noindex, nofollow">` in `templates/base.html.twig`.
