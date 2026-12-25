@@ -146,11 +146,6 @@ class Recipe
         return $lines;
     }
 
-    public function createdAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
     /**
      * @param list<Need> $needs
      */

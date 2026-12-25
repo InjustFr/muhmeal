@@ -31,7 +31,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 ## Running things (always in Docker)
 
 ```bash
-make up              # php + database + node (Vite dev server :5176) + mock accounts (:8096) → http://localhost:8095
+make up              # php + database + node (Vite dev server, 127.0.0.1:5176 only) + mock accounts (:8096) → http://localhost:8095
 make db              # create + migrate dev DB
 make fixtures        # demo accounts `demo` and `sam` (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
@@ -80,6 +80,7 @@ Contexts: `Identity`, `Stock` (the `Item`s the kitchen keeps, each of a `Kind`: 
 - Cooking UI: Cook `/` (makeable recipes, "Log a meal"), Recipes `/recipes`, `/recipes/new`, `/recipes/:id`, `/recipes/:id/edit`, History `/history`. `MealSheet` (cook a recipe or log a free meal) and `PrepSheet` share `UsedLines` and the reusable `ItemPicker` (search + inline create through `ItemSheet`; `ingredients-only` hides household items and creates ingredients, Groceries reuses it without); the pure logic lives in `assets/vue/cooking/` (`mealType.js`, `lines.js`, `recipe.js`, tested with Vitest). Pages that load recipes or meals are listed in `AppShellController::pageUrls()`.
 - Groceries UI: `/groceries` is the prepare step (`GroceryPrepare`, suggested items pre-ticked) while there is no open list and the shop step (`GroceryShop`, big `TickRow`s on Reka Checkbox, ticks applied optimistically by `useGroceryTicks`) while there is one; `/groceries/put-away` (`PutAwayPage`, `BoughtRow` steppers with a `¼ → 1¼` preview, a collapsed "Not bought" section, "Add anything") ends the cycle. The pure grouping and ordering lives in `assets/vue/groceries/lists.js` (Vitest). Rules: `docs/business/groceries.md`.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`; sync across devices = refetch on focus and every minute while visible, `useSync`).
+- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed sheet, or to `main` on a new page. A button that saves or has reached its limit stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `QuantityStepper`, never `disabled`.
 - Interactive widgets on **Reka UI**; icons **Phosphor** (`@phosphor-icons/vue`, `size` in rem): `duotone` for navigation and decoration, `bold` for actions, no emoji; no native select/checkbox/date inputs.
 - CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings). "Cozy farmhouse kitchen" look: a fixed palette (warm cream background, warm-white surfaces, warm brown ink, moss accent `#5b7f3a`, sunflower highlight, terracotta for danger and "out", mint / ice blue / wheat location tints `--location-*`) — never hardcode a colour outside `tokens.css`. Round shapes (`--radius` 1rem, `--radius-lg` 1.5rem on cards and sheets, pill chips), chunky buttons with a `--lip` that presses down on `:active`, touch targets of at least `--target` (2.75rem), soft warm shadows. Fonts: Fredoka (display) and Nunito (text), self-hosted via `@fontsource-variable`. No dark mode, no theme picker.
 - **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale; `messages.test.js` checks it). The language comes from the `locale` cookie, then the browser.
@@ -93,9 +94,9 @@ A WebView shell of the production site: Kotlin, no Compose, no widget, `cloud.du
 ## Testing expectations
 
 - Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (PHPUnit with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage.
-- PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
+- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
-- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `page` fixture fails the test on any `securitypolicyviolation`. Sign in with `support/session.js` (`demo` or `sam`).
+- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `page` fixture fails the test on any `securitypolicyviolation` and whose `context` fails it when the keyboard focus is lost to the page. A new page or sheet joins `layout.spec.js` with its long names. Sign in with `support/session.js` (`demo` or `sam`).
 
 ## Differences from MossyDew
 

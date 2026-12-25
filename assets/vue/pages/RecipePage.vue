@@ -102,5 +102,5 @@ const have = (line) => formatQuantity(line.stock, currentLanguage());
 .recipe__hand { color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: 700; }
 .recipe__amounts { flex-shrink: 0; color: var(--color-ink); font-family: var(--font-display); font-weight: 600; }
 .recipe__first { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.recipe__short { padding: var(--space-3); border-radius: var(--radius); background: var(--color-highlight-soft); color: var(--color-ink); }
+.recipe__short { padding: var(--space-3); border-radius: var(--radius); background: var(--color-highlight-soft); color: var(--color-ink); overflow-wrap: anywhere; }
 </style>

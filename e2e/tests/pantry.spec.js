@@ -111,6 +111,7 @@ test('an ingredient without a stock alert is never running low', async ({ page }
 
 test('rows that are out sit dimmed at the bottom of their place', async ({ page }) => {
     await place(page, 'Fridge').click();
+    await expect(row(page, 'Yoghurt')).toBeVisible();
     const outs = await page.getByTestId('item-row').evaluateAll((rows) => rows.map((element) => element.classList.contains('row--out')));
     expect(outs).toContain(true);
     expect(outs).toEqual([...outs].sort((a, b) => Number(a) - Number(b)));
