@@ -29,11 +29,4 @@ final class Day
     {
         return $day?->format(self::FORMAT);
     }
-
-    public static function daysBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): int
-    {
-        $days = self::normalize($from)->diff(self::normalize($to))->days;
-
-        return (int) $days * ($from > $to ? -1 : 1);
-    }
 }

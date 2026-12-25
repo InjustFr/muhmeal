@@ -19,6 +19,6 @@ defineProps({
 .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 0.125rem solid var(--color-border); }
 .page-header__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .page-header__title { overflow-wrap: anywhere; }
-.page-header__subtitle { color: var(--color-muted); }
+.page-header__subtitle { color: var(--color-muted); overflow-wrap: anywhere; }
 .page-header__actions { display: flex; align-items: center; gap: var(--space-2); }
 </style>

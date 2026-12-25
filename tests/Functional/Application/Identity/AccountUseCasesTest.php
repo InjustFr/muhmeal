@@ -27,7 +27,8 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis'));
 
-        self::assertSame(['account-1', 'louis@example.com', 'Louis'], [$user->accountId(), $user->email(), $user->displayName()]);
+        self::assertSame(['louis@example.com', 'Louis'], [$user->email(), $user->displayName()]);
+        self::assertSame($user, self::getContainer()->get(UserRepository::class)->findByAccountId('account-1'));
     }
 
     public function testAFirstSignInFallsBackOnTheEmail(): void
