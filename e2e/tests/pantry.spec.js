@@ -300,6 +300,7 @@ test('an ingredient is deleted after a confirmation', async ({ page }) => {
     expect(await layer(confirmation)).toBeGreaterThan(await layer(page.getByRole('dialog', { name: 'Edit item', includeHidden: true })));
     await confirmation.getByRole('button', { name: 'Delete' }).click();
 
+    await expect(page.getByRole('dialog', { name: 'Edit item', includeHidden: true })).toHaveCount(0);
     await expect(row(page, name)).toHaveCount(0);
     await page.reload();
     await search(page).fill(name);
