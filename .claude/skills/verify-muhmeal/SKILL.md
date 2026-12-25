@@ -49,14 +49,14 @@ export default async ({ page, expect, shot, sql, base, session }) => {
 
 - `page` and `expect` are Playwright's. `getByTestId` uses `data-test`. Prefer roles and accessible names: the main navigation is `getByRole('navigation', { name: 'Main' })` with links Cook, Recipes, Pantry, History; sheets are dialogs named after their action (`Cook <recipe>`, `Log a meal`, `New item`).
 - `session(name, claims)` opens a second signed-in browser for another account (`session('sam')` is the other kitchen member; `claims` is the JSON for the mock sign-in, e.g. `{ email, name }`).
-- `shot(name)` writes `.verify/<name>.png`. A failed run writes `.verify/failure.png`.
+- `shot(name)` writes `<n>-<name>.png` in the run's evidence folder. A failed run writes `<n>-failure.png`.
 - `sql(query)` runs psql in the database container and returns the result row (`a|b` columns). Also `verify sql "<query>"`. Tables: `item`, `recipe`, `recipe_line`, `meal`, `meal_line`, `grocery_list`, `grocery_item`, `app_user`. Stock amounts are counted in twelfths of the unit (12 = one pack).
 - Page errors and console errors are printed. The dev stack sends no Content-Security-Policy, so the specs' CSP check does not apply here.
 - The Playwright specs in `e2e/tests` target the test stack and cannot run here, but they are good sources for selectors.
 
 ## Evidence
 
-Everything goes to `.verify/` at the worktree root (gitignored, never deleted by `down`). A proof has: a screenshot before and after the action, the visible result (preview text, toast, row state), and the stored value read with `sql`. Exercise the path through the UI, not `/api` calls, and look at the screenshots. The helper hides the Symfony debug toolbar so it neither covers the phone tab bar nor shows in screenshots. Nothing here reaches a real service: sign-in and accounts are local mocks.
+Everything goes to `.claude/verify-evidence/<timestamp>/` (gitignored, never deleted by `down`): numbered screenshots plus `log.txt` (browser errors, `steps finished` or the failure). A proof has: a screenshot before and after the action, the visible result (preview text, toast, row state), and the stored value read with `verify sql`. Exercise the path through the UI, not `/api` calls, and look at the screenshots. The helper hides the Symfony debug toolbar so it neither covers the phone tab bar nor shows in screenshots. Nothing here reaches a real service: sign-in and accounts are local mocks.
 
 ## Cleanup
 
@@ -64,8 +64,8 @@ Everything goes to `.verify/` at the worktree root (gitignored, never deleted by
 .claude/skills/verify-muhmeal/scripts/verify down
 ```
 
-Runs `docker compose -p verify-muhmeal down -v`: removes the containers, network and database volume of this stack only. `vendor/`, `node_modules/`, `e2e/node_modules/` and `.verify/` stay. Run it after a failed attempt too.
+Runs `docker compose -p verify-muhmeal down -v`: removes the containers, network and database volume of this stack only. `vendor/`, `node_modules/`, `e2e/node_modules/` and `.claude/verify-evidence/` stay. Run it after a failed attempt too.
 
 ## Features
 
-Map of every feature and how to reach it: [features/README.md](features/README.md). One file per feature area, plus ready steps files for the main recipes and `features/tour.mjs`, which visits every screen, sheet and dialog (`TOUR_ONLY=<id prefix,...>` runs only matching steps).
+Map of every feature and how to reach it: [features/README.md](features/README.md). One file per feature area, plus one journey per feature in `steps/` and `steps/tour.mjs`, which visits every screen, sheet and dialog (`TOUR_ONLY=<id prefix,...>` runs only matching steps).

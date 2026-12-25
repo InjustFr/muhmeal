@@ -27,18 +27,22 @@ What surrounds every signed-in page: the header, the four tabs, the account menu
 
 ## Driving it with verify
 
-Preconditions: `verify up`. The helper signs in as `demo` through the OIDC mock; `session('sam')` opens another signed-in browser as the second member.
+Preconditions: `verify up`, `verify reset`, signed in as `demo`. The journey signs a new member in through a second browser (`session`).
 
-- **Tabs and skip link.** `getByRole('navigation', { name: 'Main' })` links by name; the active tab has the class `shell__tab--active`. Tab once and expect `Skip to content` focused.
-- **Account menu.** `getByRole('button', { name: 'Account menu' })`, then `getByRole('menu')` and `menuitem` by name.
-- **Tab memory.** Open a recipe, go to Cook, click Recipes: the recipe heading shows.
-- **Phone.** `page.setViewportSize({ width: 390, height: 844 })`: the nav bottom edge equals the viewport height.
-- **Not found.** `/no-such-page`.
-- **Second member.** `session('sam')`, then the account menu reads `Sam`.
-- The tour covers all of it except sign out, `Manage account`, the sign-in error page and `no-index`.
+- **Skip link.** On Cook press Tab. `await page.keyboard.press('Tab')`. `getByRole('link', { name: 'Skip to content' })` is focused.
+- **Tabs.** Click Pantry, Recipes, History, Cook in `getByRole('navigation', { name: 'Main' })`. Each level-1 heading matches its tab name.
+- **Tab memory.** Open a recipe card link under Recipes, go to Cook, click Recipes. The recipe heading shows again, not the list.
+- **Account menu.** `getByRole('button', { name: 'Account menu' }).click()`. `getByRole('menu')` has menuitems `Settings`, `Credits`, `Sign out`.
+- **Phone.** `page.setViewportSize({ width: 390, height: 844 })`, reload. The Main navigation's bottom edge equals 844 (bottom tab bar).
+- **Not found.** `await page.goto('/no-such-page')`. `This page wandered off` shows; the link `Back to the kitchen` returns to Cook.
+- **New member.** `session('fern-<suffix>', { email: 'fern-<suffix>@verify.test', name: 'Fern <suffix>' })`. The new account lands on Cook.
+- **Sign out.** As that member click `Account menu` then menuitem `Sign out`. The browser ends on the mock (`input[name="username"]` visible; the app redirects a signed-out visitor to authorize).
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/shell-and-navigation.mjs` saves `shell-1-tabs`, `shell-2-account-menu`, `shell-3-phone`, `shell-4-not-found-and-back`. Then `verify sql "select account_id, email from app_user where email like 'fern-%@verify.test' order by created_at desc limit 1"` returns `fern-<suffix>|fern-<suffix>@verify.test`, the same suffix the run printed after `stored new member`.
 
 ## Gotchas
 
-- The sign-out and the sign-in error page are listed but not driven: sign out would end the helper's session, the error page needs a failed sign-in.
+- Sign out is driven on a throwaway member's own browser, never the helper's session. The sign-in error page is not driven: it needs a failed sign-in.
+- The server answers an unknown address with 200: the Vue router draws `This page wandered off`, so check the text, not the status.
+- Every run adds a `fern-<suffix>@verify.test` member until `verify reset`.
 - `Manage account` leaves the app for the accounts host: only its presence is checked.
 - The dev stack sends no Content-Security-Policy.
