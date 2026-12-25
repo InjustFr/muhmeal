@@ -42,7 +42,7 @@ describe('linesFromRecipe', () => {
     it('starts an optional line that is out at zero', () => {
         const toppings = { ingredientId: 't', name: 'Toppings', unit: 'piece', manual: false, amount: 12, stock: 0, covered: false, optional: true };
 
-        expect(linesFromRecipe({ lines: [toppings, { ...toppings, stock: 12, covered: true }] }).map((line) => line.amount)).toEqual([0, 12]);
+        expect(linesFromRecipe({ lines: [toppings, { ...toppings, ingredientId: 'u', stock: 12, covered: true }] }).map((line) => line.amount)).toEqual([0, 12]);
     });
 
     it('uses the variant that stands in, at the recipe amount when it shares the unit', () => {
@@ -54,6 +54,19 @@ describe('linesFromRecipe', () => {
             { ingredientId: 'y', name: 'Yellow zucchini', unit: 'piece', manual: false, stock: 36, amount: 24 },
             { ingredientId: 'f', name: 'Frozen zucchini', unit: 'bag', manual: false, stock: 6, amount: 0 },
         ]);
+    });
+});
+
+describe('linesFromRecipe with two lines on one item', () => {
+    const frozen = { ingredientId: 'f', name: 'Frozen zucchini', unit: 'piece', manual: false, stock: 60 };
+    const zucchini = { ingredientId: 'z', name: 'Zucchini', unit: 'piece', manual: false, amount: 36, stock: 0, covered: true, variant: frozen };
+    const frozenLine = { ...frozen, amount: 12, covered: true };
+
+    it('sends the item once, with the amounts added, at the position of the first line', () => {
+        const lines = linesFromRecipe({ lines: [zucchini, { ingredientId: 'p', name: 'Pasta', unit: 'pack', manual: false, amount: 12, stock: 24, covered: true }, frozenLine] });
+
+        expect(lines.map((line) => [line.ingredientId, line.amount])).toEqual([['f', 48], ['p', 12]]);
+        expect(usedOf(lines).map((line) => line.ingredientId)).toEqual(['f', 'p']);
     });
 });
 
