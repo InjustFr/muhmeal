@@ -20,11 +20,13 @@ The home page. It sorts the recipes by what the stock allows today, and opens th
 
 ## Driving it with verify
 
-Preconditions: `verify reset` (Pasta al pomodoro and Cheese omelette ready, Seitan a prep you can make, Seitan stew waiting for it).
+Preconditions: `verify reset` (Pasta al pomodoro and Cheese omelette ready, Seitan a prep you can make, Seitan stew waiting for it), signed in as `demo`.
 
-- **Recipe `cook-recipe.mjs`.** Cooks Pasta al pomodoro end to end and reads Pasta, Canned tomatoes and Olive oil in the database (`stock_twelfths`): Pasta and tomatoes go down, Olive oil (tracked by hand) does not.
-- **Cards.** `getByTestId('recipe-card')` filtered by the name link; the action is `getByRole('button', { name: 'Cook it: <recipe>' })`, `Make it: <prep>` or `Make the prep: <dish>`; `getByTestId('recipe-action')` is the generic handle.
-- **Tour.** Reads the three section titles, the chips and the three action buttons.
+- **Open Cook.** Land on `/`. `await expect(page.getByRole('heading', { level: 1, name: 'Cook' })).toBeVisible()`. The title shows and the Pasta al pomodoro card carries `Can cook`: `page.getByTestId('recipe-card').filter({ has: page.getByRole('link', { name: 'Pasta al pomodoro', exact: true }) })`.
+- **Open the sheet.** Click the card action. `page.getByRole('button', { name: 'Cook it: Pasta al pomodoro' }).click()`. Dialog `Cook Pasta al pomodoro` opens with `Title` prefilled and `Demo` toggled on (`data-state` `on`); the Pasta line previews `3 → 2 packs`.
+- **Cook.** `sheet.getByTestId('submit-meal').click()`. `cook-success` shows `Enjoy your meal!` and the toast `Meal logged`.
+- **Close and read history.** `sheet.getByRole('button', { name: 'Done' }).click()`, then the `History` tab. The `meal` list shows Pasta al pomodoro.
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/cook.mjs` saves `cook-1-cook-page`, `cook-2-sheet`, `cook-3-success`, `cook-4-history`. Then `verify sql "select name, stock_twelfths from item where name in ('Pasta','Canned tomatoes','Olive oil') order by name"` returns `Canned tomatoes|36`, `Olive oil|10`, `Pasta|24` (Pasta and tomatoes one pack down from 36 and 48; Olive oil, tracked by hand, unchanged) and `verify sql "select count(*) from meal where title = 'Pasta al pomodoro'"` returns `2` (one fixture meal plus this one).
 
 ## Gotchas
 

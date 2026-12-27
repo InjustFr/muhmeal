@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(skill, '../../..');
-const evidence = join(root, '.verify');
+const evidenceRoot = join(root, '.claude/verify-evidence');
 const PORTS = { HTTP_PORT: 21020, VITE_DEV_PORT: 21021, OIDC_PORT: 21022, POSTGRES_PORT: 21023 };
 const env = { ...process.env, COMPOSE_PROJECT_NAME: 'verify-muhmeal', ...Object.fromEntries(Object.entries(PORTS).map(([k, v]) => [k, String(v)])) };
 const base = `http://localhost:${PORTS.HTTP_PORT}`;
@@ -77,16 +77,20 @@ function browserPath() {
 async function run(file, account = 'demo') {
     if (!file) throw new Error('usage: verify run <steps.mjs> [account]');
     const { chromium, expect, selectors } = await import(pathToFileURL(join(root, 'e2e/node_modules/@playwright/test/index.mjs')));
+    const evidence = join(evidenceRoot, new Date().toISOString().replace(/[:.]/g, '-'));
     mkdirSync(evidence, { recursive: true });
+    const log = [];
+    const note = (line) => { log.push(line); console.log(line); };
     selectors.setTestIdAttribute('data-test');
     const browser = await chromium.launch({ executablePath: browserPath(), headless: true });
     const open = async (name, claims) => {
         const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/Paris' });
         await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.sf-toolbar, .sf-toolbarreset { display: none !important }'; document.head.append(s); }));
+        await context.route('**/_wdt/**', (route) => route.fulfill({ status: 204 }));
         const tab = await context.newPage();
-        tab.on('pageerror', (e) => console.log(`pageerror: ${e.message}`));
-        tab.on('console', (m) => m.type() === 'error' && console.log(`console.error: ${m.text()}`));
-        tab.on('response', (r) => r.status() >= 400 && console.log(`http ${r.status()} ${r.request().method()} ${r.url()}`));
+        tab.on('pageerror', (e) => note(`pageerror: ${e.message}`));
+        tab.on('console', (m) => m.type() === 'error' && note(`console.error: ${m.text()}`));
+        tab.on('response', (r) => r.status() >= 400 && note(`http ${r.status()} ${r.request().method()} ${r.url()}`));
         await tab.goto('/');
         if (new URL(tab.url()).port !== String(PORTS.OIDC_PORT)) throw new Error(`sign-in left the isolated stack: ${tab.url()}`);
         await tab.locator('input[name="username"]').fill(name);
@@ -96,17 +100,19 @@ async function run(file, account = 'demo') {
         return tab;
     };
     let page;
-    const shot = async (name) => { await page.waitForTimeout(500); const path = join(evidence, `${name}.png`); await page.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
+    let count = 0;
+    const shot = async (name) => { await page.waitForTimeout(500); const path = join(evidence, `${String(++count).padStart(2, '0')}-${name}.png`); await page.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
     try {
         page = await open(account);
         const steps = await import(pathToFileURL(resolve(file)));
-        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open });
-        console.log('steps finished');
+        await steps.default({ page, expect: expect.configure({ timeout: 20000 }), shot, sql: (q) => sql(q).out, base, session: open });
+        note('steps finished');
     } catch (e) {
         await shot('failure').catch(() => {});
-        console.error(e.message);
+        note(`FAILED: ${e.message}`);
         process.exitCode = 1;
     } finally {
+        writeFileSync(join(evidence, 'log.txt'), `${log.join('\n')}\n`);
         await browser.close();
     }
 }

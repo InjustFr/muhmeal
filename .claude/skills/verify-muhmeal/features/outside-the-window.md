@@ -16,8 +16,11 @@ Parts of muhmeal that are not the web page in a desktop browser. None can be dri
 
 ## Driving it with verify
 
-- Sync is only partly visible: the tour opens the groceries page as `sam` in a second browser and sees the open list. A true refocus or offline test is not driven.
-- The Android shell is not driven.
+Preconditions: stack up, `verify reset`; nothing here is driven except the second-session view of the open list.
+
+- **Android shell.** Not driven: it is built on the Mac and targets the production site. Missing precondition: a device or emulator pointed at this stack.
+- **Sync.** The tour step `second-device-sam` opens `/` and Pantry as `sam` through `session('sam')` and sees the same kitchen's Milk. A true refocus or offline refetch is not driven: missing precondition, a real window focus or network loss.
+- **Proof.** Only the second-session view has proof: `TOUR_ONLY=second-device .claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/tour.mjs` saves `N-tour-second-device-sam` and `verify sql "select count(*) from app_user"` returns `2` (demo and sam in one kitchen). Everything else is reported as not driven, never as verified through another entry point.
 
 ## Gotchas
 

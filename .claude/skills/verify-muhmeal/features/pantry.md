@@ -29,14 +29,17 @@ The kitchen's stock, by place, with a stepper to count and sheets to add, edit, 
 
 ## Driving it with verify
 
-Preconditions: `verify reset` (20 ingredients, Toilet paper as the household item, 5 running low).
+Preconditions: `verify reset` (20 ingredients, Toilet paper the household item, 5 running low), signed in as `demo`.
 
-- **Recipe `pantry.mjs`.** Adds a unique item in the fridge counted in cartons starting at zero, steps it twice and reads `fridge|carton|24`.
-- **Handles.** `item-row`, `go-shopping`, `running-low`, `add-named`, `kind`, `alert`, `months`, `never`, `variant-of`, `stock-summary`; rows by `getByRole('button', { name: '<name> (edit)' })`.
-- **Tour.** Filters, search and `Add`, the `New item` sheet (alert and months), the household and Milk edit sheets with the delete confirmation cancelled, the stock sheet, the stepper and `Set stock` on Milk (then restored), `Save & add another`, deleting an item.
+- **Open Pantry.** Click the Pantry tab. Title `Pantry`; `getByTestId('running-low')` reads `running low`.
+- **Add an item by name.** `getByRole('searchbox', { name: 'Search or add an item' }).fill(<name>)`, then `getByRole('button', { name: 'Add “<name>”' }).click()`. Dialog `New item` opens with `Name` prefilled.
+- **Fill the sheet.** Click `Fridge`, open `getByRole('combobox', { name: 'Counted in' })` and pick option `carton`, click `Less in stock` (down to zero), click `Save`. The sheet closes and the row appears: `getByTestId('item-row')` holding the `<name> (edit)` button.
+- **Step up twice.** Click `One more <name>` twice. The amount button `Set the stock of <name>` reads `2 cartons`.
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/pantry.mjs` saves `pantry-1-list` and `pantry-2-added-and-stepped`. Then `verify sql "select location, unit, stock_twelfths from item where name like 'Oat drink %' order by created_at desc limit 1"` returns `fridge|carton|24`.
 
 ## Gotchas
 
+- The stepper writes after a short delay: poll the database rather than read it right after the click.
 - Two quick taps on the stepper go out as one change.
 - The minus never goes below zero.
 - Stock is in twelfths: 12 is one unit.

@@ -31,11 +31,14 @@ One page with two steps, and a put-away page: prepare a list from what is runnin
 
 ## Driving it with verify
 
-Preconditions: `verify reset` (no list open, 5 items suggested: Yoghurt out, Cheddar, Leeks, Rice, Toilet paper).
+Preconditions: `verify reset` (no list open, 5 items suggested: Yoghurt out, Cheddar, Leeks, Rice, Toilet paper), signed in as `demo`.
 
-- **Recipe `groceries.mjs`.** Unticks Leeks, starts the trip, ticks Yoghurt and Cheddar, opens Put away (`0 → 1 tub`), finishes and reads Yoghurt up, Leeks unchanged, no `grocery_list` row left.
-- **Handles.** `tick-row` (`aria-checked`), `start-shopping`, `progress`, `back-home`, `bought-line`, `bought-preview`, `toggle-unbought`, `put-away-done`, `close-groceries`.
-- **Tour.** Reads the prepare step and the picker, then starts a trip, opens the page as `sam` to see the shared list, ticks a row, opens Put away, reads the preview, opens the fold and the picker, finishes.
+- **Prepare.** Pantry tab, `getByTestId('go-shopping').click()`. `start-shopping` shows; the `tick-row` of Yoghurt has `aria-checked` `true`. Click the Leeks row: `aria-checked` becomes `false`.
+- **Start shopping.** `getByTestId('start-shopping').click()`. `progress` shows and the Leeks row is gone.
+- **Tick.** Click the Yoghurt and Cheddar rows. `progress` reads `2 of`.
+- **Put away.** `getByTestId('back-home').click()`. Page `Put away`; the Yoghurt `bought-line`'s `bought-preview` reads `0 → 1 tub`.
+- **Finish.** `getByTestId('put-away-done').click()`. Toast `Groceries put away` and `start-shopping` is back.
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/groceries.mjs` saves `groceries-1-prepare`, `groceries-2-shopping`, `groceries-3-put-away`, `groceries-4-done`. Then `verify sql "select name, stock_twelfths from item where name in ('Yoghurt','Cheddar','Leeks') order by name"` returns `Cheddar|15`, `Leeks|12`, `Yoghurt|12` and `verify sql "select count(*) from grocery_list"` returns `0`.
 
 ## Gotchas
 

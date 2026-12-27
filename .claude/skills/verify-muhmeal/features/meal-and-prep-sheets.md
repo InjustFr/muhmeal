@@ -24,11 +24,14 @@ The sheets that slide up from the bottom to log a meal, cook a recipe or make a 
 
 ## Driving it with verify
 
-Preconditions: `verify reset`.
+Preconditions: `verify reset` (Eggs at 96 twelfths, Seitan at 0), signed in as `demo`; accounts `demo` and `sam` are the two eaters.
 
-- **Recipe `log-meal.mjs`.** Logs a breakfast for yesterday with Eggs and one eater, reads `breakfast|t|1` and the lower Eggs stock.
-- **Handles.** `getByRole('dialog', { name })`, `submit-meal`, `submit-prep`, `cook-success`, `stock-tick`, `used-line`, `used-preview`, `used-note`, `prep-preview`, `picker-open`, `picker-option`, `picker-create`, toggles by name with `data-state` `on` or `off`.
-- **Tour.** Opens the empty sheet and reads every label and button, opens the calendar, creates `Fennel <stamp>` from the picker, steps and removes its line; cooks Cheese omelette to the success view; makes Seitan to `All done!`.
+- **Open the empty sheet.** `page.getByTestId('log-meal').click()`. Dialog `Log a meal` opens and `submit-meal` is disabled.
+- **Fill it.** Click `Breakfast` and `Yesterday`, `getByLabel('Title').fill(<title>)`, `picker-open`, `getByRole('searchbox', { name: 'Search ingredients' }).fill('Eggs')`, click the first `picker-option` with Eggs, then click `Sam` to switch that eater off (`data-state` `off`). `submit-meal` becomes enabled.
+- **Log it.** `submit-meal` click. `cook-success` shows; `Done` closes the sheet.
+- **See it.** `History` tab. One `meal` with the title and a single `eater` `Demo`.
+- **Make a prep.** Cook tab, `getByRole('button', { name: /^Make it: Seitan$/ }).click()`. Dialog `Make Seitan` shows `prep-preview`; `submit-prep` click shows `All done!`; `Done` closes it.
+- **Proof.** `.claude/skills/verify-muhmeal/scripts/verify run .claude/skills/verify-muhmeal/steps/meal-and-prep-sheets.mjs` saves `log-meal-1-sheet`, `log-meal-2-history`, `prep-1-sheet`, `prep-2-all-done`. Then `verify sql "select type, eaten_on = current_date - 1, (select count(*) from meal_line where meal_id = meal.id) from meal where title like 'Late brunch %' order by eaten_on desc, id desc limit 1"` returns `breakfast|t|1`, `verify sql "select stock_twelfths from item where name = 'Eggs'"` returns `84` and `verify sql "select stock_twelfths from item where name = 'Seitan'"` returns `12`.
 
 ## Gotchas
 
