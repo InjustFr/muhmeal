@@ -9,6 +9,7 @@ use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\DriverFailure;
 use App\Tests\Support\FakeErrorTransport;
 use App\Tests\Support\SignsInClient;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ConnectionException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -73,6 +74,8 @@ final class ExceptionReportingTest extends WebTestCase
     {
         $secret = bin2hex(random_bytes(8));
         $client = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->beginTransaction();
         $user = self::createUser($secret.'@muhmeal.test', 'Name'.$secret);
         $client->loginUser(\App\Infrastructure\Security\SecurityUser::fromUser($user));
         $client->getCookieJar()->set(new Cookie('session_token', 'cookie'.$secret));
@@ -92,6 +95,7 @@ final class ExceptionReportingTest extends WebTestCase
         self::assertStringNotContainsString($secret, $payload);
         self::assertStringNotContainsString((string) $user->id(), $payload);
         self::assertStringNotContainsString($address, $payload);
+        $connection->rollBack();
     }
 
     public function testArgumentsOfTheStackAreNotSent(): void
