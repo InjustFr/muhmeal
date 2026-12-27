@@ -8,6 +8,9 @@ parameters:
         -
             identifier: shipmonk.deadMethod
             path: tests/Support/EndToEndSessionStorageFactory.php
+        -
+            identifier: symfonyContainer.serviceNotFound
+            path: tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php
     excludePaths:
         - tests/bootstrap.php
     symfony:
