@@ -11,12 +11,14 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import { useApi } from '../composables/useApi.js';
+import { useGroceryTicks } from '../composables/useGroceryTicks.js';
 import { useToast } from '../composables/useToast.js';
 import { boughtLine, boughtOf, groupByLocation } from '../groceries/lists.js';
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
+const ticks = useGroceryTicks();
 const route = useRoute();
 const router = useRouter();
 
@@ -35,7 +37,7 @@ watch(list, (current) => {
         if (route.name === 'put-away') router.replace('/groceries');
     } else if (current) {
         const listed = lines.value.map((line) => line.itemId);
-        lines.value = [...lines.value, ...current.items.filter((item) => item.ticked && !listed.includes(item.itemId)).map(boughtLine)];
+        lines.value = [...lines.value, ...current.items.map(ticks.view).filter((item) => item.ticked && !listed.includes(item.itemId)).map(boughtLine)];
         started.value = true;
     }
 }, { immediate: true });

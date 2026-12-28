@@ -204,7 +204,7 @@ final class PlannerTest extends TestCase
         self::assertTrue($plan->isMakeable());
     }
 
-    public function testAnOptionalLineInStockIsTakenFromTheSameStock(): void
+    public function testAnOptionalLineInStockIsTakenFromWhatTheRequiredLinesLeave(): void
     {
         $cheese = self::ingredient('Cheese', 12);
         $dough = self::ingredient('Dough', 0);
@@ -213,8 +213,13 @@ final class PlannerTest extends TestCase
 
         $plan = (new Planner([$prep]))->plan($pizza);
 
-        self::assertSame($cheese, $plan->uses($pizza->lines()[0]));
-        self::assertSame(['Dough'], self::names($plan->missing));
+        self::assertSame([], $plan->missing);
+        self::assertSame([$prep], $plan->preps);
+        self::assertNull($plan->uses($pizza->lines()[0]));
+
+        $cheese->setStock(Quantity::ofTwelfths(24));
+
+        self::assertSame($cheese, (new Planner([$prep]))->plan($pizza)->uses($pizza->lines()[0]));
     }
 
     public function testAnOptionalLineOfAPrepDoesNotStopIt(): void
@@ -223,6 +228,34 @@ final class PlannerTest extends TestCase
         $prep = self::prep('Dough', [[self::ingredient('Flour', 12), 6], [self::ingredient('Herbs', 0), null, true]], $dough, 12);
 
         $plan = (new Planner([$prep]))->plan(self::meal('Tart', [[$dough, 12]]));
+
+        self::assertSame([], $plan->missing);
+        self::assertSame([$prep], $plan->preps);
+    }
+
+    public function testAnOptionalLineNeverTakesStockARequiredLineNeeds(): void
+    {
+        $zucchini = self::ingredient('Zucchini', 0);
+        $frozen = self::ingredient('Frozen zucchini', 60);
+        $frozen->makeVariantOf($zucchini);
+        $gratin = self::meal('Gratin', [[$frozen, 60, true], [$zucchini, 36]]);
+
+        $plan = (new Planner([]))->plan($gratin);
+
+        self::assertTrue($plan->isMakeable());
+        self::assertSame($frozen, $plan->uses($gratin->lines()[1]));
+        self::assertFalse($plan->covers($gratin->lines()[0]));
+    }
+
+    public function testAnOptionalLineOfAPrepNeverTakesStockARequiredLineOfItNeeds(): void
+    {
+        $zucchini = self::ingredient('Zucchini', 0);
+        $frozen = self::ingredient('Frozen zucchini', 60);
+        $frozen->makeVariantOf($zucchini);
+        $base = self::ingredient('Gratin base', 0);
+        $prep = self::prep('Gratin base', [[$frozen, 60, true], [$zucchini, 36]], $base, 12);
+
+        $plan = (new Planner([$prep]))->plan(self::meal('Gratin', [[$base, 12]]));
 
         self::assertSame([], $plan->missing);
         self::assertSame([$prep], $plan->preps);
