@@ -1,0 +1,8 @@
+includes:
+    - ../../phpstan.dist.neon
+
+parameters:
+    shipmonkDeadCode:
+        detect:
+            deadMethods: false
+    reportUnmatchedIgnoredErrors: false
