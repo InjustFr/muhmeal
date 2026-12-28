@@ -47,7 +47,7 @@
         "tests/Functional/Application/Cooking/MealUseCasesTest.php": 325,
         "tests/Functional/Application/Cooking/RecipeUseCasesTest.php": 444,
         "tests/Functional/Application/Groceries/GroceryUseCasesTest.php": 394,
-        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 301
+        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 334
     },
     "paramLimits": {},
     "publicMethodLimits": {},
