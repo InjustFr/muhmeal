@@ -67,4 +67,19 @@ describe('useGroceryTicks', () => {
         expect(api.refreshAll).toHaveBeenCalledOnce();
         expect(ticks.view(item).ticked).toBe(false);
     });
+
+    it('still sends the untick when the tick before it fails', async () => {
+        const calls = slowPuts();
+        const ticks = useGroceryTicks();
+
+        const done = ticks.tick(item, true);
+        ticks.tick(item, false);
+        calls[0].reject(new Error('offline'));
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        expect(calls[1].body).toEqual({ ticked: false });
+
+        calls[1].resolve();
+        await done;
+        expect(toast.error).toHaveBeenCalledWith('offline');
+    });
 });

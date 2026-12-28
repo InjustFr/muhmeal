@@ -209,3 +209,23 @@ test('an item ticked in at put-away and stepped down to nothing adds nothing to 
     expect(await stockOf(page, name)).toBe(0);
     expect(await api(page, 'GET', '/api/grocery-list')).toBeNull();
 });
+
+test('a tick taken back on a slow connection is not put away', async ({ page }) => {
+    const name = unique('Leeks');
+    const created = await ingredient(page, name, { stock: 1 });
+    await api(page, 'POST', '/api/grocery-list', { itemIds: [created.id] });
+    const held = [];
+    await page.route('**/api/grocery-list/items/*/ticked', (route) => held.push(route));
+    await page.goto('/groceries');
+
+    await row(page, name).click();
+    await row(page, name).click();
+    await page.getByTestId('back-home').click();
+    await expect(page.getByTestId('put-away-done')).toBeVisible();
+    await expect.poll(() => held.length).toBe(1);
+    await held[0].continue();
+    await expect.poll(() => held.length).toBe(2);
+    await expect(line(page, name)).toHaveCount(0);
+    await held[1].continue();
+});
+
