@@ -22,6 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\LogoutException;
 
 final class ErrorEventFilterTest extends TestCase
 {
@@ -36,6 +37,7 @@ final class ErrorEventFilterTest extends TestCase
         yield 'http forbidden' => [new AccessDeniedHttpException()];
         yield 'access denied' => [new AccessDeniedException()];
         yield 'authentication' => [new AuthenticationException()];
+        yield 'sign-out' => [new LogoutException()];
         yield 'unique violation' => [new UniqueConstraintViolationException(new DriverFailure('duplicate key', '23505'), null)];
     }
 
