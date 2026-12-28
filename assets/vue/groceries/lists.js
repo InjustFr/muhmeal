@@ -29,6 +29,15 @@ export function boughtLine(source) {
     };
 }
 
+export function followTicks(lines, items) {
+    const ticked = items.filter((item) => item.ticked);
+    const tickedIds = new Set(ticked.map((item) => item.itemId));
+    const kept = lines.filter((line) => !line.fromTick || tickedIds.has(line.itemId));
+    const listed = new Set(kept.map((line) => line.itemId));
+
+    return [...kept, ...ticked.filter((item) => !listed.has(item.itemId)).map((item) => ({ ...boughtLine(item), fromTick: true }))];
+}
+
 export const boughtStep = () => TWELFTHS_PER_UNIT;
 
 export const boughtMax = (line) => MAX_TWELFTHS - line.stock;

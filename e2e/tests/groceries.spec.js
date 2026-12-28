@@ -229,3 +229,48 @@ test('a tick taken back on a slow connection is not put away', async ({ page }) 
     await held[1].continue();
 });
 
+
+test('an item unticked elsewhere leaves the put-away page, which keeps what was added or typed there', async ({ page, browser }) => {
+    const leeks = unique('Spring leeks');
+    const eggs = unique('Eggs');
+    const salt = unique('Sea salt');
+    const ids = [];
+    for (const name of [leeks, eggs, salt]) ids.push((await ingredient(page, name, { stock: 0 })).id);
+    const { items } = await api(page, 'POST', '/api/grocery-list', { itemIds: ids });
+    const tick = (session, name, ticked) => api(session, 'PUT', `/api/grocery-list/items/${items.find((item) => item.name === name).id}/ticked`, { ticked });
+    const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+    const samContext = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'en-GB', timezoneId: 'Europe/Paris' });
+    const samPage = await samContext.newPage();
+    await signIn(samPage, SAM);
+
+    await tick(page, leeks, true);
+    await tick(page, eggs, true);
+    await page.goto('/groceries/put-away');
+    await line(page, eggs).getByRole('button', { name: `Buy more ${eggs}` }).click();
+    await page.getByTestId('toggle-unbought').click();
+    await row(page, salt).click();
+    await expect(line(page, salt)).toBeVisible();
+
+    await tick(samPage, leeks, false);
+    await refresh();
+
+    await expect(line(page, leeks)).toHaveCount(0);
+    await expect(line(page, eggs).getByTestId('bought-preview')).toHaveText('0 → 2');
+    await expect(line(page, salt)).toBeVisible();
+    await expect(row(page, leeks)).toHaveAttribute('aria-checked', 'false');
+    await page.getByTestId('toggle-unbought').click();
+    await expect(page.getByTestId('toggle-unbought')).toContainText('(1)');
+
+    await page.getByRole('link', { name: 'Back to the list' }).click();
+    await row(page, eggs).click();
+    await expect(row(page, eggs)).toHaveAttribute('aria-checked', 'false');
+    await page.getByTestId('back-home').click();
+    await expect(line(page, salt)).toBeVisible();
+    await expect(line(page, eggs)).toHaveCount(0);
+
+    await page.getByTestId('put-away-done').click();
+    await expect(page.getByTestId('start-shopping')).toBeVisible();
+    expect([await stockOf(page, leeks), await stockOf(page, eggs), await stockOf(page, salt)]).toEqual([0, 0, 12]);
+    await samContext.close();
+});

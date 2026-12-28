@@ -15,7 +15,7 @@ One page with two steps, and a put-away page: prepare a list from what is runnin
 - `tick-rows` big rows by place; ticked rows crossed out, ticks applied at once and shared with the other phone.
 - `shop-empty` `The list is empty`.
 - `back-home` `Back home`, to Put away.
-- `put-away` page `Put away`: `Check what you bought and put it away. The amounts are added to the stock.`, `Back to the list`.
+- `put-away` page `Put away`: `Check what you bought and put it away. The amounts are added to the stock.`, `Back to the list`. The ticked lines follow later ticks and unticks, from this phone or another, at the next refresh; lines added from `Not bought` or `Add anything` stay.
 - `bought-lines` each bought item with a stepper (`Buy less <name>`, `Buy more <name>`), fraction chips (`Part of a unit of <name>`) and a preview (`¼ → 1¼`, `0 → 1 tub`, `Nothing added`).
 - `nothing-ticked` `Nothing ticked`.
 - `not-bought` fold `Not bought (<count>)` / `Hide what was not bought` with `Tick anything you did buy after all.`

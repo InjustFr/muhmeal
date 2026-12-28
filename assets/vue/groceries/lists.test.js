@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boughtLine, boughtMax, boughtOf, boughtStep, groupByLocation, prepareRows, stockAfterBuying } from './lists.js';
+import { boughtLine, boughtMax, boughtOf, boughtStep, followTicks, groupByLocation, prepareRows, stockAfterBuying } from './lists.js';
 
 const item = (name, stock, extra = {}) => ({ id: name.toLowerCase(), name, stock, location: 'pantry', unit: 'piece', suggested: false, ...extra });
 
@@ -79,6 +79,32 @@ describe('stockAfterBuying', () => {
 
     it('stops at 999 units', () => {
         expect(stockAfterBuying({ stock: 11988, amount: 12 })).toBe(11988);
+    });
+});
+
+describe('followTicks', () => {
+    const item = (itemId, ticked) => ({ itemId, name: itemId, unit: 'piece', location: 'fridge', stock: 0, ticked });
+    const amounts = (lines) => lines.map((line) => [line.itemId, line.amount]);
+    const listed = followTicks([], [item('a', true), item('b', true), item('c', false)]);
+
+    it('lists the ticked items once and keeps typed amounts, zero included', () => {
+        const typed = listed.map((line) => ({ ...line, amount: line.itemId === 'a' ? 0 : 6 }));
+
+        expect(amounts(followTicks(typed, [item('a', true), item('b', true), item('c', true)]))).toEqual([['a', 0], ['b', 6], ['c', 12]]);
+    });
+
+    it('drops a ticked line once unticked or removed from the list, and brings it back at the default', () => {
+        const typed = listed.map((line) => ({ ...line, amount: 6 }));
+        const left = followTicks(typed, [item('a', false)]);
+
+        expect(left).toEqual([]);
+        expect(amounts(followTicks(left, [item('a', true)]))).toEqual([['a', 12]]);
+    });
+
+    it('keeps a line added by hand, even after its item is ticked and unticked', () => {
+        const added = [boughtLine(item('c', false))];
+
+        expect(followTicks(followTicks(added, [item('c', true)]), [item('c', false)])).toEqual(added);
     });
 });
 
