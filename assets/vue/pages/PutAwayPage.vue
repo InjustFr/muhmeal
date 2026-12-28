@@ -13,7 +13,7 @@ import PageSection from '../components/ui/PageSection.vue';
 import { useApi } from '../composables/useApi.js';
 import { useGroceryTicks } from '../composables/useGroceryTicks.js';
 import { useToast } from '../composables/useToast.js';
-import { boughtLine, boughtOf, groupByLocation } from '../groceries/lists.js';
+import { boughtLine, boughtOf, followTicks, groupByLocation } from '../groceries/lists.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -30,14 +30,13 @@ const started = ref(false);
 const showUnbought = ref(false);
 const saving = ref(false);
 
-watch(list, (current) => {
-    if (current === null) {
+watch(() => list.value && list.value.items.map(ticks.view), (items) => {
+    if (items === null) {
         lines.value = [];
         started.value = false;
         if (route.name === 'put-away') router.replace('/groceries');
-    } else if (current) {
-        const listed = lines.value.map((line) => line.itemId);
-        lines.value = [...lines.value, ...current.items.map(ticks.view).filter((item) => item.ticked && !listed.includes(item.itemId)).map(boughtLine)];
+    } else if (items) {
+        lines.value = followTicks(lines.value, items);
         started.value = true;
     }
 }, { immediate: true });
