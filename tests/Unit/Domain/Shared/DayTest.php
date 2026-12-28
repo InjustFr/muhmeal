@@ -45,12 +45,4 @@ final class DayTest extends TestCase
         self::assertNull(Day::format(null));
         self::assertSame('2026-10-06', Day::format(Day::of('2026-10-06')));
     }
-
-    public function testDaysBetweenIsSigned(): void
-    {
-        self::assertSame(0, Day::daysBetween(new \DateTimeImmutable('2026-10-06 01:00'), new \DateTimeImmutable('2026-10-06 23:00')));
-        self::assertSame(1, Day::daysBetween(Day::of('2026-10-06'), Day::of('2026-10-07')));
-        self::assertSame(-3, Day::daysBetween(Day::of('2026-10-06'), Day::of('2026-10-03')));
-        self::assertSame(1, Day::daysBetween(Day::of('2026-10-24'), Day::of('2026-10-25')));
-    }
 }

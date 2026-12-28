@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Presentation\Api;
 
-use App\Presentation\Api\SameOriginGuard;
+use Mossyleaf\SignIn\Presentation\SameOriginGuard;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;

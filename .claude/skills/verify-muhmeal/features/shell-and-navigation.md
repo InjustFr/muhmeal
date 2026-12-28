@@ -9,6 +9,7 @@ What surrounds every signed-in page: the header, the four tabs, the account menu
 - `tabs` the navigation `Main` with `Cook` (`/`), `Pantry` (`/pantry`, stays lit on the Groceries pages), `Recipes` (`/recipes`), `History` (`/history`). A bottom bar on a phone, a left rail from 48rem.
 - `tab-memory` a tab reopens the last page you had in it (Recipes then a recipe, Cook, Recipes again: the recipe).
 - `kept-alive` pages stay alive when left, so scroll and half-filled forms survive a trip to another tab.
+- `kept-focus` the keyboard focus follows what is done: to the next control when one is removed, back to the opener when a sheet closes, to the page after a link.
 - `account-menu` round button `Account menu` (your initial), top right: your name and e-mail, `Settings`, `Credits`, `Manage account` (opens the duprat.cloud account, only when the session has its address) and `Sign out`.
 - `toasts` bottom right (above the tab bar on a phone), green for success and red for error, with `Close`.
 - `not-found` any unknown address: `This page wandered off`, `The link may be out of date.`, `Back to the kitchen`.

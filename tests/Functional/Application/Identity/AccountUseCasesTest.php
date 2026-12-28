@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Identity;
 
-use App\Application\Identity\SignIn\SignIn;
 use App\Application\Identity\SignIn\SignInHandler;
 use App\Domain\Identity\Exception\EmailAlreadyTaken;
 use App\Domain\Identity\Exception\InvalidEmail;
@@ -12,6 +11,7 @@ use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Tests\Support\FreezesClock;
 use Doctrine\ORM\EntityManagerInterface;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase
@@ -27,7 +27,8 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis'));
 
-        self::assertSame(['account-1', 'louis@example.com', 'Louis'], [$user->accountId(), $user->email(), $user->displayName()]);
+        self::assertSame(['louis@example.com', 'Louis'], [$user->email(), $user->displayName()]);
+        self::assertSame($user, self::getContainer()->get(UserRepository::class)->findByAccountId('account-1'));
     }
 
     public function testAFirstSignInFallsBackOnTheEmail(): void

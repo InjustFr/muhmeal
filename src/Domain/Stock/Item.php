@@ -231,11 +231,6 @@ class Item
         return $this->variantOf;
     }
 
-    public function createdAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
     private static function placeOf(Kind $kind, Location $location): Location
     {
         return match (true) {

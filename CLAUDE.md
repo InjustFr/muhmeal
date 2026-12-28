@@ -31,7 +31,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 ## Running things (always in Docker)
 
 ```bash
-make up              # php + database + node (Vite dev server :5176) + mock accounts (:8096) → http://localhost:8095
+make up              # php + database + node (Vite dev server, 127.0.0.1:5176 only) + mock accounts (:8096) → http://localhost:8095
 make db              # create + migrate dev DB
 make fixtures        # demo accounts `demo` and `sam` (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
@@ -50,7 +50,7 @@ Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit conf
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services, repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views, read ports (`KitchenMembers`), ports (`CurrentUser`, `Transaction`, `SingleSignOn`) | Domain |
+| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views, read ports (`KitchenMembers`), ports (`CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (duprat.cloud accounts OIDC client) | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells, auth pages and security listeners | Application, Domain |
 
@@ -64,13 +64,15 @@ Contexts: `Identity`, `Stock` (the `Item`s the kitchen keeps, each of a `Kind`: 
 
 ## Accounts & security
 
-- **Sign-in = duprat.cloud accounts** (the `personal` brand of the shared Authentik, at `accounts.duprat.cloud`, project `~/Sites/mossyleaf-studio/accounts`): no password, sign-up or invitation here. Accounts are invited in Authentik and need its `muhmeal` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else a new user is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = duprat.cloud accounts** (the `personal` brand of the shared Authentik, at `accounts.duprat.cloud`, project `~/Sites/mossyleaf-studio/accounts`): no password, sign-up or invitation here. Accounts are invited in Authentik and need its `muhmeal` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` of the bundle below), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else a new user is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8096): type `demo` or `sam` (fixture accounts) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
+- The code shared with the other mossyleaf apps is the Composer package `mossyleaf-studio/sign-in-bundle` (namespace `Mossyleaf\SignIn`, repository https://github.com/mossyleaf-studio/sign-in-bundle, whose README says what an app must provide): change it there, release a version, then run `docker compose exec php composer update mossyleaf-studio/sign-in-bundle` here. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the accounts session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - **Security headers** (`Presentation\Web\SecurityHeaders`, main requests only): a strict CSP (`default-src 'self'`, no inline script or style, no external host, `form-action` allows the accounts origin), HSTS over HTTPS, `nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`, COOP/CORP `same-origin`, `X-Frame-Options: DENY`, `X-Robots-Tag: noindex, nofollow, noarchive`. The CSP is not sent in `dev` (Vite injects inline code). So the front end has **no inline `<script>` other than `type="application/json"` data blocks, no `style="…"` in markup or Twig, no `eval`/`new Function`, no external host**: Vue `:style` bindings (CSSOM) are fine, and Vite must not inline assets as `data:` fonts.
 - **Not discoverable**: `public/robots.txt` disallows everything, `<meta name="robots" content="noindex, nofollow">` in `templates/base.html.twig`.
 - **Rate limit**: `LoginRateLimit` limits `/login` and `/login/check` per address (`LOGIN_RATE_LIMIT`, 30 per 15 minutes) and answers 429. The e2e stack raises it.
 - **Supply chain**: `make audit` runs `composer audit` and `npm audit --omit=dev --audit-level=high` in `make qa` and CI; `.github/dependabot.yml` bumps composer, npm (root and `e2e`), Docker and Gradle weekly (GitHub Action versions are bumped in `~/Sites/mossyleaf-studio/toolchain`, which syncs `common.mk`, `android.mk` and CI to every app).
+- **Exception tracking**: `sentry/sentry-symfony` (loaded in `prod` and `test` only) sends unhandled exceptions, failed commands and Monolog `error`+ records (`LogToSentryIssueHandler`, `ExceptionToSentryIssueHandler`) to the self-hosted GlitchTip when `SENTRY_DSN` is set (empty = nothing sent; dev, e2e and CI never set it); release = `SENTRY_RELEASE` (the image `TAG`, set by `deploy/compose.yaml`). `Infrastructure\Monitoring\ErrorEventFilter` (`before_send`) drops `DomainException`, 4xx HTTP exceptions, access and sign-in refusals and unique violations, and removes the user, headers, cookies, body, query string, Monolog context and extra, and the command line; `ExceptionMessageScrubber` replaces every message of a database, PDO or HTTP client failure (or one caused by it) with its class and drops its log text. `data_collection` in `sentry.yaml` leaves on what it does not list: list any new kind of data there. Sending blocks the request, hence the 1 s connect and 2 s total timeouts. Tests record events in `Tests\Support\FakeErrorTransport`.
 
 ## Frontend — `assets/`
 
@@ -79,6 +81,7 @@ Contexts: `Identity`, `Stock` (the `Item`s the kitchen keeps, each of a `Kind`: 
 - Cooking UI: Cook `/` (makeable recipes, "Log a meal"), Recipes `/recipes`, `/recipes/new`, `/recipes/:id`, `/recipes/:id/edit`, History `/history`. `MealSheet` (cook a recipe or log a free meal) and `PrepSheet` share `UsedLines` and the reusable `ItemPicker` (search + inline create through `ItemSheet`; `ingredients-only` hides household items and creates ingredients, Groceries reuses it without); the pure logic lives in `assets/vue/cooking/` (`mealType.js`, `lines.js`, `recipe.js`, tested with Vitest). Pages that load recipes or meals are listed in `AppShellController::pageUrls()`.
 - Groceries UI: `/groceries` is the prepare step (`GroceryPrepare`, suggested items pre-ticked) while there is no open list and the shop step (`GroceryShop`, big `TickRow`s on Reka Checkbox, ticks applied optimistically by `useGroceryTicks`) while there is one; `/groceries/put-away` (`PutAwayPage`, `BoughtRow` steppers with a `¼ → 1¼` preview, a collapsed "Not bought" section, "Add anything") ends the cycle. The pure grouping and ordering lives in `assets/vue/groceries/lists.js` (Vitest). Rules: `docs/business/groceries.md`.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`; sync across devices = refetch on focus and every minute while visible, `useSync`).
+- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed sheet, or to `main` on a new page. A button that saves or has reached its limit stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `QuantityStepper`, never `disabled`.
 - Interactive widgets on **Reka UI**; icons **Phosphor** (`@phosphor-icons/vue`, `size` in rem): `duotone` for navigation and decoration, `bold` for actions, no emoji; no native select/checkbox/date inputs.
 - CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings). "Cozy farmhouse kitchen" look: a fixed palette (warm cream background, warm-white surfaces, warm brown ink, moss accent `#5b7f3a`, sunflower highlight, terracotta for danger and "out", mint / ice blue / wheat location tints `--location-*`) — never hardcode a colour outside `tokens.css`. Round shapes (`--radius` 1rem, `--radius-lg` 1.5rem on cards and sheets, pill chips), chunky buttons with a `--lip` that presses down on `:active`, touch targets of at least `--target` (2.75rem), soft warm shadows. Fonts: Fredoka (display) and Nunito (text), self-hosted via `@fontsource-variable`. No dark mode, no theme picker.
 - **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale; `messages.test.js` checks it). The language comes from the `locale` cookie, then the browser.
@@ -92,9 +95,9 @@ A WebView shell of the production site: Kotlin, no Compose, no widget, `cloud.du
 ## Testing expectations
 
 - Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (PHPUnit with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage.
-- PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
+- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
-- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `page` fixture fails the test on any `securitypolicyviolation`. Sign in with `support/session.js` (`demo` or `sam`).
+- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `page` fixture fails the test on any `securitypolicyviolation` and whose `context` fails it when the keyboard focus is lost to the page. A new page or sheet joins `layout.spec.js` with its long names. Sign in with `support/session.js` (`demo` or `sam`).
 
 ## Differences from MossyDew
 

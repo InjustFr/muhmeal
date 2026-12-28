@@ -6,6 +6,7 @@ import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AccountMenu from '../components/nav/AccountMenu.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+import { useKeptFocus } from '../composables/useKeptFocus.js';
 import { useSync } from '../composables/useSync.js';
 import { intlLocale } from '../i18n/locale.js';
 
@@ -13,6 +14,7 @@ const { t } = useI18n();
 const route = useRoute();
 
 useSync();
+useKeptFocus();
 
 const TABS = [
     { to: '/', icon: PhCookingPot, label: 'nav.cook' },
@@ -51,7 +53,7 @@ const tabTarget = (tab) => (tabActive(tab) ? tab.to : lastVisited[tab.to] ?? tab
                     </RouterLink>
                 </nav>
 
-                <main id="main" class="shell__main">
+                <main id="main" class="shell__main" tabindex="-1">
                     <RouterView v-slot="{ Component, route: shown }">
                         <KeepAlive :max="10"><component :is="Component" :key="shown.fullPath" /></KeepAlive>
                     </RouterView>
@@ -104,6 +106,7 @@ const tabTarget = (tab) => (tabActive(tab) ? tab.to : lastVisited[tab.to] ?? tab
 .shell__tab--active .shell__icon { background: var(--color-accent-soft); color: var(--color-accent-strong); }
 
 .shell__main { flex: 1; min-width: 0; padding: var(--space-5) var(--space-4) calc(6.5rem + env(safe-area-inset-bottom)); }
+.shell__main:focus { outline: none; }
 .shell__main :deep(.page) { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 46rem; }
 
 @media (min-width: 48rem) {

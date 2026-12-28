@@ -1,17 +1,6 @@
 import { expect, test } from './support/test.js';
+import { api, discardOpenList } from './support/api.js';
 import { SAM, signIn, unique } from './support/session.js';
-
-async function api(page, method, url, body) {
-    return page.evaluate(async (request) => {
-        const response = await fetch(request.url, {
-            method: request.method,
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: request.body ? JSON.stringify(request.body) : undefined,
-        });
-        if (!response.ok) throw new Error(`${request.method} ${request.url} answered ${response.status}`);
-        return response.status === 204 ? null : response.json();
-    }, { method, url, body });
-}
 
 const ingredient = (page, name, { stock = 12, unit = 'piece', location = 'pantry' } = {}) => api(page, 'POST', '/api/items', { name, location, unit, manual: false, stock });
 async function goToGroceries(page) {
@@ -22,10 +11,6 @@ const stockOf = async (page, name) => (await api(page, 'GET', '/api/items')).fin
 const row = (page, name) => page.getByTestId('tick-row').filter({ hasText: name });
 const group = (page, title) => page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: new RegExp(`^${title}`) }) });
 const line = (page, name) => page.getByTestId('bought-line').filter({ hasText: name });
-
-async function discardOpenList(page) {
-    if ((await api(page, 'GET', '/api/grocery-list')) !== null) await api(page, 'POST', '/api/grocery-list/put-away', { bought: [] });
-}
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);

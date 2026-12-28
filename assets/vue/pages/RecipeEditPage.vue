@@ -144,7 +144,7 @@ async function remove() {
 </template>
 
 <style scoped>
-.edit__back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-1); min-height: var(--target); color: var(--color-muted); font-weight: 700; text-decoration: none; }
+.edit__back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-1); min-height: var(--target); color: var(--color-muted); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .edit__back:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
 .edit { display: flex; flex-direction: column; gap: var(--space-5); }
 .edit__section { display: flex; flex-direction: column; gap: var(--space-3); }

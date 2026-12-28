@@ -1,5 +1,6 @@
 <script setup>
 import { PhMinus, PhPlus } from '@phosphor-icons/vue';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 import { currentLanguage } from '../../i18n/locale.js';
 import { formatQuantity, MAX_TWELFTHS } from '../../pantry/quantity.js';
 
@@ -20,13 +21,13 @@ const move = (direction) => {
 
 <template>
     <div class="stepper" role="group" :aria-label="label">
-        <button type="button" class="stepper__button" :aria-label="decreaseLabel" :disabled="model <= min" @click="move(-1)">
+        <button type="button" class="stepper__button" :aria-label="decreaseLabel" :aria-disabled="model <= min || undefined" @click.capture="ignoreWhenUnavailable" @click="move(-1)">
             <PhMinus size="1.25rem" weight="bold" aria-hidden="true" />
         </button>
         <slot name="value">
             <output class="stepper__value tabular">{{ formatQuantity(model, currentLanguage()) }}</output>
         </slot>
-        <button type="button" class="stepper__button" :aria-label="increaseLabel" :disabled="model >= max" @click="move(1)">
+        <button type="button" class="stepper__button" :aria-label="increaseLabel" :aria-disabled="model >= max || undefined" @click.capture="ignoreWhenUnavailable" @click="move(1)">
             <PhPlus size="1.25rem" weight="bold" aria-hidden="true" />
         </button>
     </div>
@@ -52,6 +53,6 @@ const move = (direction) => {
     transition: transform 90ms ease, box-shadow 90ms ease, opacity var(--transition);
 }
 
-.stepper__button:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--color-accent-deep); }
-.stepper__button:disabled { border-color: var(--color-border-strong); background: var(--color-border); box-shadow: 0 var(--lip) 0 var(--color-border-strong); color: var(--color-subtle); cursor: not-allowed; opacity: 0.6; }
+.stepper__button:active:not([aria-disabled="true"]) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--color-accent-deep); }
+.stepper__button[aria-disabled="true"] { border-color: var(--color-border-strong); background: var(--color-border); box-shadow: 0 var(--lip) 0 var(--color-border-strong); color: var(--color-subtle); cursor: not-allowed; opacity: 0.6; }
 </style>

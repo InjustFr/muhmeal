@@ -64,11 +64,6 @@ class User
         return $this->id;
     }
 
-    public function accountId(): string
-    {
-        return $this->accountId;
-    }
-
     public function email(): string
     {
         return $this->email;

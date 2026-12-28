@@ -128,4 +128,6 @@ async function remove(giveBack) {
 .meal__toggle:hover { color: var(--color-ink); }
 .meal__lines { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .meal__line { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: var(--radius-inner); background: var(--color-bg); }
+.meal__line > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.meal__line > :last-child { flex-shrink: 0; }
 </style>

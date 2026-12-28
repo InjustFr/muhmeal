@@ -85,7 +85,7 @@ async function submit() {
 </template>
 
 <style scoped>
-.prep__output { color: var(--color-ink); font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
+.prep__output { overflow-wrap: anywhere; color: var(--color-ink); font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
 .prep__made { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .prep__preview { color: var(--color-accent-strong); font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; }
 </style>

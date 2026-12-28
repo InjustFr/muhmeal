@@ -1,17 +1,6 @@
 import { expect, test } from './support/test.js';
+import { api } from './support/api.js';
 import { signIn, unique } from './support/session.js';
-
-async function api(page, method, url, body) {
-    return page.evaluate(async (request) => {
-        const response = await fetch(request.url, {
-            method: request.method,
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: request.body ? JSON.stringify(request.body) : undefined,
-        });
-        if (!response.ok) throw new Error(`${request.method} ${request.url} answered ${response.status}`);
-        return response.status === 204 ? null : response.json();
-    }, { method, url, body });
-}
 
 const ingredient = (page, name, { stock = 12, unit = 'piece', manual = false } = {}) => api(page, 'POST', '/api/items', { name, location: 'pantry', unit, manual, stock });
 const recipe = (page, name, lines, output = null) => api(page, 'POST', '/api/recipes', { name, lines: lines.map(([item, amount = null]) => ({ ingredientId: item.id, amount })), output: output && { ingredientId: output[0].id, yield: output[1] } });

@@ -40,7 +40,6 @@ final class UserTest extends TestCase
     public function testFollowsItsAccount(): void
     {
         $user = $this->user();
-        self::assertSame('account', $user->accountId());
 
         $user->changeEmail(' Lou@Example.com ');
 

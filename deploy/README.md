@@ -31,6 +31,7 @@ Fill `.env`:
 | `APP_SECRET` | `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (`POSTGRES_DB` / `POSTGRES_USER` can stay `app`) |
 | `OIDC_CLIENT_SECRET` | Client secret of the `muhmeal` application in duprat.cloud accounts (`MUHMEAL_CLIENT_SECRET` in its `.env`) |
+| `SENTRY_DSN` | Optional: the DSN of this app's project in the GlitchTip error tracker. Empty = nothing is sent (see [Operations](#operations)) |
 | `ACCOUNTS_URL` | Optional, defaults to `https://accounts.duprat.cloud`; the `OIDC_*_URL` endpoints derive from it (override `OIDC_TOKEN_URL`/`OIDC_USERINFO_URL` to reach Authentik through an internal URL) |
 | `LOGIN_RATE_LIMIT` | Optional, sign-in requests allowed per address every 15 minutes, 30 by default |
 
@@ -85,7 +86,7 @@ A Let's Encrypt certificate lists its host names in the public Certificate Trans
 
 ## Update / rollback
 
-`main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job); a push to `main` runs the full test suite again but publishes nothing. `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run does the full test suite (`make ci`) and, only if it passes, publishes `docker.io/injust/muhmeal:<tag>` and `:latest` (GitHub Actions, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
+`main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job of [`pr.yml`](../.github/workflows/pr.yml), which runs only the tools that read what changed: `bin/ci_plan.py`); a push to `main` only warms the build cache ([`main.yml`](../.github/workflows/main.yml)). `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run builds the image and publishes `docker.io/injust/muhmeal:<tag>` and `:latest` ([`release.yml`](../.github/workflows/release.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
 
 From a dev machine, once the Actions run for the tag is green:
 
@@ -102,6 +103,8 @@ TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 `latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
 ## Operations
+
+With `SENTRY_DSN` set, unhandled exceptions and `error` logs are sent to GlitchTip: exception class, message and stack trace (no argument values), log text and channel, route, URL without its query string, command name, environment `prod` and release. `compose.yaml` sets `SENTRY_RELEASE` from `TAG` (`latest` when unset). Expected refusals (422, 404, other 4xx, access and sign-in refusals, duplicates refused by the database) are not sent, nor any user, header, cookie, body, query string or log context; database and HTTP client errors are sent without their message. With `SENTRY_DSN` empty nothing is sent and the app works the same.
 
 ```bash
 docker compose ps

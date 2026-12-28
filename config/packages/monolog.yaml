@@ -28,6 +28,14 @@ when@test:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
                 level: debug
+            sentry: &sentry_logs
+                type: service
+                id: Sentry\Monolog\LogToSentryIssueHandler
+                channels: &sentry_channels ["!request", "!php", "!deprecation", "!console", "!messenger"]
+            sentry_exceptions: &sentry_exceptions
+                type: service
+                id: Sentry\Monolog\ExceptionToSentryIssueHandler
+                channels: *sentry_channels
 
 when@prod:
     monolog:
@@ -53,3 +61,5 @@ when@prod:
                 channels: [deprecation]
                 path: php://stderr
                 formatter: monolog.formatter.json
+            sentry: *sentry_logs
+            sentry_exceptions: *sentry_exceptions
