@@ -261,6 +261,83 @@ final class PlannerTest extends TestCase
         self::assertSame([$prep], $plan->preps);
     }
 
+    public function testALineNeedingAPrepMadeMoreThanAHundredTimesIsMissing(): void
+    {
+        $dough = self::ingredient('Dough', 0);
+        $prep = self::prep('Dough', [[self::ingredient('Water', 12), null]], $dough, 1);
+
+        $plan = (new Planner([$prep]))->plan(self::meal('Tart', [[$dough, Quantity::MAX_UNITS * 12]]));
+
+        self::assertSame(['Dough'], self::names($plan->missing));
+        self::assertSame([], $plan->preps);
+    }
+
+    public function testAPrepIsMadeAtMostAHundredTimesForALine(): void
+    {
+        $dough = self::ingredient('Dough', 0);
+        $prep = self::prep('Dough', [[self::ingredient('Water', 12), null]], $dough, 1);
+        $planner = new Planner([$prep]);
+
+        self::assertSame([$prep], $planner->plan(self::meal('Tart', [[$dough, 100]]))->preps);
+        self::assertSame(['Dough'], self::names($planner->plan(self::meal('Big tart', [[$dough, 101]]))->missing));
+    }
+
+    public function testTheHundredMakesOfALineCountEveryLevel(): void
+    {
+        $seitan = self::ingredient('Seitan', 0);
+        $filling = self::ingredient('Filling', 0);
+        $seitanPrep = self::prep('Seitan', [[self::ingredient('Water', 12), null]], $seitan, 1);
+        $fillingPrep = self::prep('Filling', [[$seitan, 100]], $filling, 1);
+
+        $plan = (new Planner([$fillingPrep, $seitanPrep]))->plan(self::meal('Pie', [[$filling, 100]]));
+
+        self::assertSame(['Filling'], self::names($plan->missing));
+        self::assertSame([], $plan->preps);
+    }
+
+    public function testALineOverTheLimitTakesNoStockFromTheOthers(): void
+    {
+        $flour = self::ingredient('Flour', 200);
+        $crumbs = self::ingredient('Crumbs', 0);
+        $crust = self::ingredient('Crust', 0);
+        $dough = self::ingredient('Dough', 0);
+        $crumbsPrep = self::prep('Crumbs', [[$flour, 1]], $crumbs, 1);
+        $crustPrep = self::prep('Crust', [[$crumbs, 60]], $crust, 1);
+        $doughPrep = self::prep('Dough', [[$flour, 200]], $dough, 12);
+
+        $plan = (new Planner([$crumbsPrep, $crustPrep, $doughPrep]))->plan(self::meal('Pie', [[$crust, 2], [$dough, 12]]));
+
+        self::assertSame(['Crust'], self::names($plan->missing));
+        self::assertSame([$doughPrep], $plan->preps);
+    }
+
+    public function testAPrepThatWouldGoOverTheLimitLeavesTheLineToAnotherPrep(): void
+    {
+        $water = self::ingredient('Water', 12);
+        $sauce = self::ingredient('Sauce', 0);
+        $homemade = self::ingredient('Homemade sauce', 0);
+        $homemade->makeVariantOf($sauce);
+        $drop = self::prep('Drop', [[$water, null]], $sauce, 1);
+        $batch = self::prep('Batch', [[$water, null]], $homemade, 120);
+
+        $plan = (new Planner([$drop, $batch]))->plan(self::meal('Pasta', [[$sauce, 120]]));
+
+        self::assertSame([], $plan->missing);
+        self::assertSame([$batch], $plan->preps);
+    }
+
+    public function testWhatANestedPrepLeavesOverCountsTowardsTheLimit(): void
+    {
+        $starter = self::ingredient('Starter', 0);
+        $feed = self::prep('Feed', [[$starter, 1]], $starter, 1);
+        $begin = self::prep('Begin', [[self::ingredient('Water', 12), null]], $starter, 1200);
+
+        $plan = (new Planner([$feed, $begin]))->plan(self::meal('Bread', [[$starter, 200]]));
+
+        self::assertSame([], $plan->missing);
+        self::assertSame([$begin, $feed], $plan->preps);
+    }
+
     /**
      * @param list<array{0: Item, 1: ?int, 2?: bool}> $lines
      */

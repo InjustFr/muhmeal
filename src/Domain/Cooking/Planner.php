@@ -9,6 +9,8 @@ use App\Domain\Stock\Quantity;
 
 final readonly class Planner
 {
+    private const int MAKES_PER_LINE = 100;
+
     /** @var list<Recipe> */
     private array $preps;
 
@@ -32,7 +34,8 @@ final readonly class Planner
         foreach (self::requiredFirst($recipe->lines()) as $line) {
             $id = (string) $line->ingredient()->id();
             $made = \count($preps);
-            $used = $this->take($line, $stock, $preps, $visiting);
+            $makesLeft = self::MAKES_PER_LINE;
+            $used = $this->take($line, $stock, $preps, $visiting, $makesLeft);
             if (null === $used) {
                 if (!$line->isOptional()) {
                     $missing[] = $line;
@@ -58,7 +61,7 @@ final readonly class Planner
      * @param list<Recipe>        $preps
      * @param array<string, true> $visiting
      */
-    private function take(RecipeLine $line, array &$stock, array &$preps, array $visiting): ?Item
+    private function take(RecipeLine $line, array &$stock, array &$preps, array $visiting, int &$makesLeft): ?Item
     {
         $wanted = $line->ingredient();
         $amount = $line->amount();
@@ -79,7 +82,7 @@ final readonly class Planner
         foreach ($family as $candidate) {
             foreach ($this->preps as $prep) {
                 if ($prep->output() === $candidate && !isset($visiting[(string) $prep->id()])
-                    && $this->makeEnough($prep, $wanted, $candidate, $amount, $stock, $preps, $visiting)) {
+                    && $this->makeEnough($prep, $wanted, $candidate, $amount, $stock, $preps, $visiting, $makesLeft)) {
                     $this->consume($wanted, $candidate, $amount, $stock);
 
                     return $candidate;
@@ -97,13 +100,19 @@ final readonly class Planner
      * @param list<Recipe>        $preps
      * @param array<string, true> $visiting
      */
-    private function makeEnough(Recipe $prep, Item $wanted, Item $candidate, ?Quantity $amount, array &$stock, array &$preps, array $visiting): bool
+    private function makeEnough(Recipe $prep, Item $wanted, Item $candidate, ?Quantity $amount, array &$stock, array &$preps, array $visiting, int &$makesLeft): bool
     {
+        if (null !== $amount && self::deducts($wanted, $candidate)
+            && $amount->twelfths() - $this->stockOf($candidate, $stock) > $makesLeft * $prep->yieldAmount()?->twelfths()
+            && !$this->nestedPrepsMayMake($candidate, $prep, $visiting)) {
+            return false;
+        }
+
         $trialStock = $stock;
         $trialPreps = $preps;
         while (!$this->covers($wanted, $candidate, $amount, $trialStock)) {
             $before = $this->stockOf($candidate, $trialStock);
-            if (!$this->make($prep, $trialStock, $trialPreps, $visiting) || $this->stockOf($candidate, $trialStock) <= $before) {
+            if (!$this->make($prep, $trialStock, $trialPreps, $visiting, $makesLeft) || $this->stockOf($candidate, $trialStock) <= $before) {
                 return false;
             }
         }
@@ -118,11 +127,15 @@ final readonly class Planner
      * @param list<Recipe>        $preps
      * @param array<string, true> $visiting
      */
-    private function make(Recipe $prep, array &$stock, array &$preps, array $visiting): bool
+    private function make(Recipe $prep, array &$stock, array &$preps, array $visiting, int &$makesLeft): bool
     {
+        if ($makesLeft <= 0) {
+            return false;
+        }
+        --$makesLeft;
         $visiting[(string) $prep->id()] = true;
         foreach (self::requiredFirst($prep->lines()) as $line) {
-            if (null === $this->take($line, $stock, $preps, $visiting) && !$line->isOptional()) {
+            if (null === $this->take($line, $stock, $preps, $visiting, $makesLeft) && !$line->isOptional()) {
                 return false;
             }
         }
@@ -136,6 +149,46 @@ final readonly class Planner
         $preps[] = $prep;
 
         return true;
+    }
+
+    /**
+     * @param array<string, true> $visiting
+     */
+    private function nestedPrepsMayMake(Item $output, Recipe $prep, array $visiting): bool
+    {
+        $visiting[(string) $prep->id()] = true;
+        $queue = [$prep];
+        while ($next = array_pop($queue)) {
+            foreach ($this->prepsFor($next, $visiting) as $nested) {
+                if ($nested->output() === $output) {
+                    return true;
+                }
+                $visiting[(string) $nested->id()] = true;
+                $queue[] = $nested;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, true> $visiting
+     *
+     * @return list<Recipe>
+     */
+    private function prepsFor(Recipe $recipe, array $visiting): array
+    {
+        $wanted = [];
+        foreach ($recipe->lines() as $line) {
+            if (!$line->isOptional()) {
+                array_push($wanted, ...$line->ingredient()->family());
+            }
+        }
+
+        return array_values(array_filter(
+            $this->preps,
+            static fn (Recipe $prep): bool => !isset($visiting[(string) $prep->id()]) && \in_array($prep->output(), $wanted, true),
+        ));
     }
 
     /**
