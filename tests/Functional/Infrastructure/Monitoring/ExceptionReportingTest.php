@@ -148,6 +148,39 @@ final class ExceptionReportingTest extends WebTestCase
         self::assertSame([], $this->events());
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function refusedSignOuts(): iterable
+    {
+        yield 'wrong token' => [['_csrf_token' => 'wrong']];
+        yield 'no token' => [[]];
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    #[DataProvider('refusedSignOuts')]
+    public function testARefusedSignOutIsNotSent(array $parameters): void
+    {
+        $client = self::signedInClient();
+
+        $client->request('POST', '/logout', $parameters);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->events());
+    }
+
+    public function testABotFollowingTheSignOutAddressSendsNothing(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', '/logout');
+
+        self::assertResponseStatusCodeSame(405);
+        self::assertSame([], $this->events());
+    }
+
     public function testAServerHttpErrorIsSent(): void
     {
         $client = self::createClient();
