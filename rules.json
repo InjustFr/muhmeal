@@ -10,5 +10,71 @@
         ".vue": 0,
         ".css": 0,
         ".php": 0
+    },
+    "gate": {
+        "image": "muhmeal-dev",
+        "invariants": {
+            "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-muhmeal.lock .claude/skills/verify-muhmeal-invariants/run",
+            "folders": [
+                "src/*",
+                "config/*",
+                "migrations/*",
+                "assets/vue/cooking/lines.js",
+                "assets/vue/pantry/quantity.js",
+                ".claude/skills/verify-muhmeal-invariants/*"
+            ]
+        },
+        "frontSpecs": [
+            "e2e/tests/layout.spec.js"
+        ],
+        "everySpecNeeds": [
+            "fixtures/*",
+            ".env.test",
+            "tests/Support/EndToEnd*.php",
+            "tests/Support/FakeAccounts.php",
+            "tests/Support/FakeErrorTransport.php"
+        ]
+    },
+    "ci": {
+        "crap": [
+            "public/robots.txt"
+        ]
+    },
+    "fileLimits": {
+        "tests/Functional/Api/GroceryApiTest.php": 402,
+        "tests/Functional/Api/ItemApiTest.php": 423,
+        "tests/Functional/Api/RecipeApiTest.php": 357,
+        "tests/Functional/Application/Cooking/MealUseCasesTest.php": 325,
+        "tests/Functional/Application/Cooking/RecipeUseCasesTest.php": 444,
+        "tests/Functional/Application/Groceries/GroceryUseCasesTest.php": 394,
+        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 301
+    },
+    "paramLimits": {},
+    "publicMethodLimits": {},
+    "unprovenRefusals": {
+        "EmailAlreadyTaken": {
+            "reason": "thrown by SignInHandler, a handler",
+            "test": "tests/Functional/Application/Identity/AccountUseCasesTest.php"
+        },
+        "GroceryListAlreadyOpen": {
+            "reason": "thrown by StartGroceryListHandler, a handler",
+            "test": "tests/Functional/Application/Groceries/GroceryUseCasesTest.php"
+        },
+        "HouseholdItemInRecipe": {
+            "reason": "thrown by EditItemHandler, a handler",
+            "test": "tests/Functional/Presentation/ExceptionMessagesTest.php"
+        },
+        "ItemInUse": {
+            "reason": "thrown by RemoveItemHandler, a handler",
+            "test": "tests/Functional/Application/Cooking/RecipeUseCasesTest.php"
+        },
+        "ItemNameTaken": {
+            "reason": "thrown by AddItemHandler, a handler",
+            "test": "tests/Functional/Application/Stock/ItemUseCasesTest.php"
+        },
+        "RecipeNameTaken": {
+            "reason": "thrown by WriteRecipeHandler, a handler",
+            "test": "tests/Functional/Application/Cooking/RecipeUseCasesTest.php"
+        }
     }
 }
